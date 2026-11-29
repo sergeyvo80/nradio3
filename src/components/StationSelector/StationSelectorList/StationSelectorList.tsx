@@ -4,11 +4,11 @@ import { faArrowDownAZ, faFilter, faTags } from '@fortawesome/free-solid-svg-ico
 
 import StationInterface from '@/types/StationInterface';
 import useLang from '@/hooks/useLang';
-import { getPlayStats } from '@/api/playStats';
+import { collectTagOptions, filterByTags, sortStations } from '@/utils/stationList';
 
 import StationSelectorItem, { StationItemLabels } from '../StationSelectorItem/StationSelectorItem';
 import TagFilter from '../TagFilter/TagFilter';
-import SortMenu, { SortMode } from '../SortMenu/SortMenu';
+import SortMenu, { type SortMode } from '../SortMenu/SortMenu';
 
 import styles from './StationSelectorList.module.scss';
 
@@ -22,32 +22,7 @@ interface Props {
   onDeleteStation: (slug: string) => void;
 }
 
-// сортировки по статистике проигрываний (playStats) и по названию;
-// статистика читается один раз на сортировку
-const makeComparators = () => {
-  const stats = getPlayStats();
-  const last = (s: StationInterface) => stats[s.slug]?.lastPlayed || 0;
-  const count = (s: StationInterface) => stats[s.slug]?.count || 0;
-  return {
-    last: (a: StationInterface, b: StationInterface) =>
-      (last(b) - last(a)) || a.title.localeCompare(b.title),
-    most: (a: StationInterface, b: StationInterface) =>
-      (count(b) - count(a)) || a.title.localeCompare(b.title),
-    alpha: (a: StationInterface, b: StationInterface) => a.title.localeCompare(b.title),
-    tags: (a: StationInterface, b: StationInterface) => {
-      const ta = (a.tags?.[0] || '').toLowerCase();
-      const tb = (b.tags?.[0] || '').toLowerCase();
-      return (ta.localeCompare(tb)) || a.title.localeCompare(b.title);
-    },
-  };
-};
-
-// применяет режим сортировки к копии списка (default — исходный порядок)
-const applySort = (list: StationInterface[], mode: SortMode): StationInterface[] => {
-  if (mode === 'default') return list;
-  const comparators = makeComparators();
-  return [...list].sort(comparators[mode]);
-};
+// применяет режим сортировки к копии списка — логика в utils/stationList.ts
 
 // рендерит один перечень станций (без заголовка, если группа единственная)
 const renderGroup = (
@@ -128,23 +103,16 @@ const StationSelectorList = ({
   const clearTags = useCallback(() => setSelectedTags([]), []);
 
   // каталог тегов группы «Все станции» с количеством станций
-  const tagOptions = useMemo(() => {
-    const counts = new Map<string, number>();
-    rest.forEach((station) => (station.tags || []).forEach((tag) => {
-      counts.set(tag, (counts.get(tag) || 0) + 1);
-    }));
-    return Array.from(counts, ([tag, count]) => ({ tag, count }))
-      .sort((a, b) => a.tag.localeCompare(b.tag));
-  }, [rest]);
+  const tagOptions = useMemo(() => collectTagOptions(rest), [rest]);
 
   // фильтрация: станция подходит, если у неё есть хоть один выбранный тег
-  const filtered = useMemo(() => {
-    if (selectedTags.length === 0) return rest;
-    return rest.filter((station) => (station.tags || []).some((tag) => selectedTags.includes(tag)));
-  }, [rest, selectedTags]);
+  const filtered = useMemo(
+    () => filterByTags(rest, selectedTags),
+    [rest, selectedTags],
+  );
 
-  const shown = applySort(filtered, allSort);
-  const likedShown = applySort(liked, favSort);
+  const shown = sortStations(filtered, allSort);
+  const likedShown = sortStations(liked, favSort);
 
   // стабильный объект: не ломает memo у 91 элемента при обычных ре-рендерах
   const labels = useMemo<StationItemLabels>(() => ({

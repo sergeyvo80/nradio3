@@ -25,7 +25,7 @@ describe('Main page', () => {
   });
 
   it('should contain important blocks', () => {    
-    cy.get('h1').contains('NRadio');
+    cy.get('h1').contains('FMØ');
     cy.get('h2').contains('Groove Salad [SomaFM]');
   });
 
