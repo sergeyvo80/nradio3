@@ -12,6 +12,7 @@ import NewStationInterface from '@/types/NewStationInterface';
 import { META_TITLE } from '@/constants/meta';
 import { initTheme } from '@/theme/theme';
 import { hideSplash } from '@/api/splash';
+import { recordPlay } from '@/api/playStats';
 import { getVisualizerAudio, resumeVisualizer, probeCorsStream, visualizerContextState, isAnalyserSilent } from '@/api/visualizerEngine';
 
 const LAST_STATION_KEY = 'lastStation';
@@ -56,6 +57,8 @@ const NRadioContainer = ({ slug }: Props) => {
   // и смена станции делают предыдущий асинхронный запуск (CORS-проба до 3 с +
   // буферизация) устаревшим: его колбэки не должны трогать состояние и звук
   const playTokenRef = useRef<number>(0);
+  // токен, за который проигрывание уже посчитано (см. счётчик в play())
+  const countedTokenRef = useRef<number>(0);
 
   const like = useCallback((slug: string) => {
     likeMutate(slug);
@@ -95,6 +98,17 @@ const NRadioContainer = ({ slug }: Props) => {
 
     // новый запуск делает все предыдущие устаревшими
     const token = ++playTokenRef.current;
+
+    // счётчик проигрываний: +1 ОДИН раз на успешный запуск (по токену).
+    // У no-CORS станций старт проходит через два Playing (play + страховка) —
+    // без токена один клик считался бы дважды; пауза -> play и смена
+    // станции дают новый токен = новое проигрывание. localStorage('playStats')
+    const countPlay = () => {
+      if (countedTokenRef.current !== token) {
+        countedTokenRef.current = token;
+        recordPlay(station.slug);
+      }
+    };
 
     const start = async () => {
       // контекст Web Audio создаём и заводим СИНХРОННО в жесте клика:
@@ -138,6 +152,7 @@ const NRadioContainer = ({ slug }: Props) => {
 
       if (process.env.NEXT_PUBLIC_DISABLE_PLAY) {
         setPlayerState(PlayerStateEnum.Playing);
+        countPlay();
         return;
       }
 
@@ -157,6 +172,7 @@ const NRadioContainer = ({ slug }: Props) => {
           }
 
           setPlayerState(PlayerStateEnum.Playing);
+          countPlay();
 
           // страховка звука. Два случая:
           //  - контекст suspended (autoplay policy) - звук не пойдёт никогда,
@@ -209,6 +225,7 @@ const NRadioContainer = ({ slug }: Props) => {
             player.src = station.stream;
             player.play().catch(() => undefined);
             setPlayerState(PlayerStateEnum.Playing);
+            countPlay();
             window.dispatchEvent(new CustomEvent('nr-audio-fallback'));
             return;
           }
