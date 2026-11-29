@@ -1183,5 +1183,262 @@
       "house"
     ],
     "stream": "https://hirschmilch.de:7000/organic-house.mp3"
+  },
+  {
+    "slug": "radio-paradise-main",
+    "title": "Radio Paradise Main [Radio Paradise]",
+    "website": "https://radioparadise.com",
+    "dateAdded": "2026-11-28",
+    "dateUpdated": "2026-11-28",
+    "bitrate": 320,
+    "tags": [
+      "eclectic",
+      "rock"
+    ],
+    "stream": "https://stream.radioparadise.com/aac-320"
+  },
+  {
+    "slug": "radio-paradise-beyond",
+    "title": "Radio Paradise Beyond [Radio Paradise]",
+    "website": "https://radioparadise.com",
+    "dateAdded": "2026-11-28",
+    "dateUpdated": "2026-11-28",
+    "bitrate": 128,
+    "tags": [
+      "ambient",
+      "space"
+    ],
+    "stream": "https://stream.radioparadise.com/beyond-128"
+  },
+  {
+    "slug": "cinemix",
+    "title": "Cinemix [Cinemix]",
+    "website": "https://cinemix.us",
+    "dateAdded": "2026-11-28",
+    "dateUpdated": "2026-11-28",
+    "bitrate": 128,
+    "tags": [
+      "soundtrack",
+      "cinematic"
+    ],
+    "stream": "https://kathy.torontocast.com:3060/;"
+  },
+  {
+    "slug": "dublab",
+    "title": "Dublab [Dublab]",
+    "website": "https://dublab.com",
+    "dateAdded": "2026-11-28",
+    "dateUpdated": "2026-11-28",
+    "bitrate": 192,
+    "tags": [
+      "experimental",
+      "leftfield"
+    ],
+    "stream": "https://dublab.out.airtime.pro/dublab_a"
+  },
+  {
+    "slug": "radio-swiss-jazz",
+    "title": "Radio Swiss Jazz [SRG]",
+    "website": "https://www.radioswissjazz.ch",
+    "dateAdded": "2026-11-28",
+    "dateUpdated": "2026-11-28",
+    "bitrate": 128,
+    "tags": [
+      "jazz",
+      "swing"
+    ],
+    "stream": "https://stream.srg-ssr.ch/m/rsj/mp3_128"
+  },
+  {
+    "slug": "radio-swiss-pop",
+    "title": "Radio Swiss Pop [SRG]",
+    "website": "https://www.radioswisspop.ch",
+    "dateAdded": "2026-11-28",
+    "dateUpdated": "2026-11-28",
+    "bitrate": 128,
+    "tags": [
+      "pop",
+      "top40"
+    ],
+    "stream": "https://stream.srg-ssr.ch/m/rsp/mp3_128"
+  },
+  {
+    "slug": "radio-swiss-classic",
+    "title": "Radio Swiss Classic [SRG]",
+    "website": "https://www.radioswissclassic.ch",
+    "dateAdded": "2026-11-28",
+    "dateUpdated": "2026-11-28",
+    "bitrate": 128,
+    "tags": [
+      "classical",
+      "orchestral"
+    ],
+    "stream": "https://stream.srg-ssr.ch/m/rsc_de/mp3_128"
+  },
+  {
+    "slug": "fluxfm",
+    "title": "FluxFM Berlin [FluxFM]",
+    "website": "https://www.fluxfm.de",
+    "dateAdded": "2026-11-28",
+    "dateUpdated": "2026-11-28",
+    "bitrate": 320,
+    "tags": [
+      "indie",
+      "eclectic"
+    ],
+    "stream": "https://streams.fluxfm.de/FluxFM/mp3-320/stream/"
+  },
+  {
+    "slug": "fluxfm-hiphop",
+    "title": "FluxFM HipHop [FluxFM]",
+    "website": "https://www.fluxfm.de",
+    "dateAdded": "2026-11-28",
+    "dateUpdated": "2026-11-28",
+    "bitrate": 320,
+    "tags": [
+      "hiphop"
+    ],
+    "stream": "https://streams.fluxfm.de/HipHop/mp3-320/stream"
+  },
+  {
+    "slug": "fluxfm-reggae",
+    "title": "FluxFM Reggae [FluxFM]",
+    "website": "https://www.fluxfm.de",
+    "dateAdded": "2026-11-28",
+    "dateUpdated": "2026-11-28",
+    "bitrate": 320,
+    "tags": [
+      "reggae"
+    ],
+    "stream": "https://streams.fluxfm.de/Reggae/mp3-320/stream"
+  },
+  {
+    "slug": "fluxfm-soul-kitchen",
+    "title": "FluxFM Soul Kitchen [FluxFM]",
+    "website": "https://www.fluxfm.de",
+    "dateAdded": "2026-11-28",
+    "dateUpdated": "2026-11-28",
+    "bitrate": 320,
+    "tags": [
+      "soul",
+      "funk"
+    ],
+    "stream": "https://streams.fluxfm.de/SoulKitchen/mp3-320/stream"
+  },
+  {
+    "slug": "fluxfm-chill",
+    "title": "FluxFM Chill [FluxFM]",
+    "website": "https://www.fluxfm.de",
+    "dateAdded": "2026-11-28",
+    "dateUpdated": "2026-11-28",
+    "bitrate": 320,
+    "tags": [
+      "chill",
+      "downtempo"
+    ],
+    "stream": "https://streams.fluxfm.de/Chill/mp3-320/stream"
+  },
+  {
+    "slug": "181-blues",
+    "title": "Blues [181.FM]",
+    "website": "https://www.181fm.com",
+    "dateAdded": "2026-11-28",
+    "dateUpdated": "2026-11-28",
+    "bitrate": 128,
+    "tags": [
+      "blues"
+    ],
+    "stream": "https://listen.181fm.com/181-blues_128k.mp3"
+  },
+  {
+    "slug": "181-the-vibe",
+    "title": "The Vibe [181.FM]",
+    "website": "https://www.181fm.com",
+    "dateAdded": "2026-11-28",
+    "dateUpdated": "2026-11-28",
+    "bitrate": 128,
+    "tags": [
+      "hiphop",
+      "rnb"
+    ],
+    "stream": "https://listen.181fm.com/181-vibe_128k.mp3"
+  },
+  {
+    "slug": "181-the-eagle",
+    "title": "The Eagle [181.FM]",
+    "website": "https://www.181fm.com",
+    "dateAdded": "2026-11-28",
+    "dateUpdated": "2026-11-28",
+    "bitrate": 128,
+    "tags": [
+      "classicrock",
+      "rock"
+    ],
+    "stream": "https://listen.181fm.com/181-eagle_128k.mp3"
+  },
+  {
+    "slug": "181-soul-station",
+    "title": "Soul Station [181.FM]",
+    "website": "https://www.181fm.com",
+    "dateAdded": "2026-11-28",
+    "dateUpdated": "2026-11-28",
+    "bitrate": 128,
+    "tags": [
+      "soul",
+      "funk"
+    ],
+    "stream": "https://listen.181fm.com/181-soul_128k.mp3"
+  },
+  {
+    "slug": "181-good-time-oldies",
+    "title": "Good Time Oldies [181.FM]",
+    "website": "https://www.181fm.com",
+    "dateAdded": "2026-11-28",
+    "dateUpdated": "2026-11-28",
+    "bitrate": 128,
+    "tags": [
+      "oldies",
+      "60s"
+    ],
+    "stream": "https://listen.181fm.com/181-goodtime_128k.mp3"
+  },
+  {
+    "slug": "181-old-school",
+    "title": "Old School [181.FM]",
+    "website": "https://www.181fm.com",
+    "dateAdded": "2026-11-28",
+    "dateUpdated": "2026-11-28",
+    "bitrate": 128,
+    "tags": [
+      "funk",
+      "oldschool"
+    ],
+    "stream": "https://listen.181fm.com/181-oldschool_128k.mp3"
+  },
+  {
+    "slug": "1fm-blues",
+    "title": "Blues [1.FM]",
+    "website": "https://www.1.fm",
+    "dateAdded": "2026-11-28",
+    "dateUpdated": "2026-11-28",
+    "bitrate": 256,
+    "tags": [
+      "blues",
+      "swing"
+    ],
+    "stream": "https://strm112.1.fm/blues_mobile_mp3"
+  },
+  {
+    "slug": "1fm-dance",
+    "title": "Dance [1.FM]",
+    "website": "https://www.1.fm",
+    "dateAdded": "2026-11-28",
+    "dateUpdated": "2026-11-28",
+    "bitrate": 256,
+    "tags": [
+      "dance",
+      "edm"
+    ],
+    "stream": "https://strm112.1.fm/dance_mobile_mp3"
   }
 ]
