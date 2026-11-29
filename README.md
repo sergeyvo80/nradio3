@@ -1,4 +1,4 @@
-# NRadio source code
+# FM0 source code
 
 Слушать станции через браузер: chillout / ambient / trance / drum and bass и др.
 
@@ -128,7 +128,9 @@ pnpm prettier
 ### Vercel — деплой настроен
 
 **Автодеплой из GitHub** ([sergeyvo80/nradio3](https://github.com/sergeyvo80/nradio3)) подключён:
-интеграция Vercel следит за этим репозиторием, и новая сборка делается по push'у в `main` в **https://nradio3.vercel.app**.
+интеграция Vercel следит за этим репозиторием, и новая сборка делается по push'у в `main` в **https://fm0.app**
+(домен `fm0.app`, DNS у timeweb: A `@ → 76.76.21.21`, CNAME `www → cname.vercel-dns.com`;
+старый адрес https://nradio3.vercel.app остаётся резервным).
 Выпуск нового релиза — **вручную, по решению владельца** (push-нуть, когда готово собирать), а не по каждому коммиту.
 
 - Environment Variables: `NEXT_PUBLIC_GTM_ID`, `BASE_URL` — заведены в Settings → Environment Variables.
