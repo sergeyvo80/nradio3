@@ -8,7 +8,7 @@ export interface Spectrum {
   /** значение полосы 0..1: логарифмический обход спектра или псевдо-VU */
   read(i: number, bands: number): number;
   /** усреднённая энергия трети спектра: 0 — басы, 1 — середина, 2 — верха */
-  energy(third: 0 | 1 | 2, bands: number): number;
+  energy(third: 0 | 1 | 2): number;
   /** цвета темы, читаются каждый кадр (смена темы без подписок) */
   accent: string;
   cap: string;
@@ -60,7 +60,7 @@ export const createAurora = (): ModeRenderer => {
     const step = Math.max(4, Math.round(6 * dpr));
 
     layers.forEach((L, li) => {
-      eased[li] += (spectrum.energy(li as 0 | 1 | 2, 3) - eased[li]) * 0.06;
+      eased[li] += (spectrum.energy(li as 0 | 1 | 2) - eased[li]) * 0.06;
       const hue = spectrum.colorful ? HUES[li] : null;
       const fill = hue != null ? `hsl(${hue} 80% 55%)` : spectrum.accent;
       const edge = hue != null ? `hsl(${hue} 90% 65%)` : spectrum.accent;
@@ -186,7 +186,7 @@ export const createPulse = (): ModeRenderer => {
     const cy = h / 2;
     const R = Math.min(w, h) * 0.20;
     const maxLen = Math.min(w, h) * 0.30;
-    const core = R * (0.85 + spectrum.energy(0, 3) * 0.35);
+    const core = R * (0.85 + spectrum.energy(0) * 0.35);
 
     // пульсирующее ядро
     ctx.globalAlpha = 0.18;

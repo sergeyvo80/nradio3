@@ -211,14 +211,23 @@ const Visualizer = memo(({ playerState, step, onCycle, onReset }: Props): React.
           return Math.max(data[idx], data[idx + 1]) / 255;
         };
 
+        // энергия трети ЧАСТОТНОГО диапазона (0 — басы, 2 — верха):
+        // усреднение по сырому диапазону бинов, а не по 3 «полосам» —
+        // иначе все три слоя aurora читали бы одни и те же низшие бины
+        const usableBins = Math.floor((analyserNode ? analyserNode.frequencyBinCount : 1024) * 0.68);
+        const energy = (third: 0 | 1 | 2) => {
+          if (pseudo || !analyserNode) return pseudoBand(third, 3);
+          const per = Math.max(1, Math.floor(usableBins / 3));
+          const from = third * per;
+          const to = Math.min(usableBins, from + per);
+          let sum = 0;
+          for (let k = from; k < to; k += 1) sum += data[k];
+          return sum / (to - from) / 255;
+        };
+
         const spectrum: Spectrum = {
           read,
-          energy: (third, bands) => {
-            const n = Math.max(1, Math.floor(bands / 3));
-            let sum = 0;
-            for (let k = 0; k < n; k += 1) sum += read(third * n + k, bands);
-            return sum / n;
-          },
+          energy,
           accent,
           cap,
           bg,
@@ -360,9 +369,8 @@ const Visualizer = memo(({ playerState, step, onCycle, onReset }: Props): React.
       aria-label={t('visualizer')}
     >
       <canvas ref={canvasRef} className={styles.canvas} />
-      {/* крестик — только в оверлей-фолбэке (iOS): там нет ни Esc,
-          ни системной кнопки «назад», которыми выходит нативный фуллскрин */}
-      {overlay && (
+      {/* крестик выхода: приглушён (opacity .5), при наведении — ярче */}
+      {(full || overlay) && (
         <button
           type="button"
           className={`iconButton ${styles.close}`}

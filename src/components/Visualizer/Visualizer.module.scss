@@ -23,11 +23,14 @@
   height: 100%;
 }
 
-// полноэкранный режим (нативный Fullscreen API или CSS-оверлей на iOS)
+// полноэкранный режим (нативный Fullscreen API или CSS-оверлей на iOS);
+// фон обязателен: под нативным фуллскрином подложка браузера чёрная —
+// на светлых темах ridges заливали бы светлые пятна поверх чёрного
 .--full {
   width: 100%;
   height: 100%;
   border-radius: 0;
+  background-color: var(--bg-color);
 }
 
 .--overlay {
@@ -41,14 +44,15 @@
   background-color: var(--bg-color);
 }
 
-// кнопка выхода из фуллскрина
+// кнопка выхода из фуллскрина: полупрозрачная (по запросу — 50%),
+// при наведении проявляется
 .close {
   position: absolute;
   top: 14px;
   right: 14px;
   font-size: 26px !important;
   color: var(--item-color);
-  opacity: 0.6;
+  opacity: 0.5;
   cursor: pointer;
 
   &:hover {
