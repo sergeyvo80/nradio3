@@ -39,11 +39,13 @@ const renderGroup = (
 
   return (
     <React.Fragment key={section || 'all'}>
+      {/* заголовки — тоже li: внутри <ul> допустимы только <li>,
+          иначе React ругается на гидрацию */}
       {(section || controls) && (
-        <div className={styles.sectionRow}>
+        <li className={styles.sectionRow}>
           {section && <div className={styles.section}>{section}</div>}
           {controls}
-        </div>
+        </li>
       )}
       {stations.length === 0 && controls ? (
         <li className={styles.empty}>{emptyText}</li>
