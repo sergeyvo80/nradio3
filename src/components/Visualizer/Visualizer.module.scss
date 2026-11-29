@@ -44,15 +44,15 @@
   background-color: var(--bg-color);
 }
 
-// кнопка выхода из фуллскрина: полупрозрачная (по запросу — 50%),
-// при наведении проявляется
+// кнопка выхода из фуллскрина: сильно приглушена (opacity .25 —
+// на 50% прозрачнее прежних .5), при наведении проявляется
 .close {
   position: absolute;
   top: 14px;
   right: 14px;
   font-size: 26px !important;
   color: var(--item-color);
-  opacity: 0.5;
+  opacity: 0.25;
   cursor: pointer;
 
   &:hover {
