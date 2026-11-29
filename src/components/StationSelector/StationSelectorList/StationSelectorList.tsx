@@ -1,12 +1,14 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowDownAZ, faFilter } from '@fortawesome/free-solid-svg-icons';
+import { faArrowDownAZ, faFilter, faTags } from '@fortawesome/free-solid-svg-icons';
 
 import StationInterface from '@/types/StationInterface';
 import useLang from '@/hooks/useLang';
+import { getPlayStats } from '@/api/playStats';
 
 import StationSelectorItem, { StationItemLabels } from '../StationSelectorItem/StationSelectorItem';
 import TagFilter from '../TagFilter/TagFilter';
+import SortMenu, { SortMode } from '../SortMenu/SortMenu';
 
 import styles from './StationSelectorList.module.scss';
 
@@ -19,6 +21,33 @@ interface Props {
   onSelect?: (slug: string) => void;
   onDeleteStation: (slug: string) => void;
 }
+
+// сортировки по статистике проигрываний (playStats) и по названию;
+// статистика читается один раз на сортировку
+const makeComparators = () => {
+  const stats = getPlayStats();
+  const last = (s: StationInterface) => stats[s.slug]?.lastPlayed || 0;
+  const count = (s: StationInterface) => stats[s.slug]?.count || 0;
+  return {
+    last: (a: StationInterface, b: StationInterface) =>
+      (last(b) - last(a)) || a.title.localeCompare(b.title),
+    most: (a: StationInterface, b: StationInterface) =>
+      (count(b) - count(a)) || a.title.localeCompare(b.title),
+    alpha: (a: StationInterface, b: StationInterface) => a.title.localeCompare(b.title),
+    tags: (a: StationInterface, b: StationInterface) => {
+      const ta = (a.tags?.[0] || '').toLowerCase();
+      const tb = (b.tags?.[0] || '').toLowerCase();
+      return (ta.localeCompare(tb)) || a.title.localeCompare(b.title);
+    },
+  };
+};
+
+// применяет режим сортировки к копии списка (default — исходный порядок)
+const applySort = (list: StationInterface[], mode: SortMode): StationInterface[] => {
+  if (mode === 'default') return list;
+  const comparators = makeComparators();
+  return [...list].sort(comparators[mode]);
+};
 
 // рендерит один перечень станций (без заголовка, если группа единственная)
 const renderGroup = (
@@ -68,9 +97,10 @@ const renderGroup = (
   );
 };
 
-// группировка как в макете: сначала «Понравившиеся», затем «Все станции»;
-// заголовки показываем только когда групп действительно две.
-// В «Все станции» — сортировка по тегам и фильтр-попап с мультивыбором
+// группировка как в макете: сначала «Понравившиеся», затем «Все станции».
+// Сортировка у КАЖДОГО списка своя (иконка A-Z с выпадашкой): last/most/
+// alpha; в «Все станции» дополнительно — сортировка по тегам и фильтр-попап
+// с мультивыбором. Favorites по умолчанию отсортирован по last play
 const StationSelectorList = ({
   stations,
   slug,
@@ -83,10 +113,14 @@ const StationSelectorList = ({
   const rest = stations.filter((station) => !station.isLiked);
   const { t } = useLang();
 
-  // фильтр по тегам + сортировка: состояние только для группы «Все станции»
+  // сортировки: у каждого списка своя; в «Все станции» есть ещё режим
+  // тегов (кнопка A-Z тогглит его) и режим default (исходный порядок)
+  const [favSort, setFavSort] = useState<SortMode>('last');
+  const [allSort, setAllSort] = useState<SortMode>('default');
+  const [openSort, setOpenSort] = useState<'fav' | 'all' | null>(null);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [sortByTags, setSortByTags] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
+  const closeSort = useCallback(() => setOpenSort(null), []);
   const closeFilter = useCallback(() => setFilterOpen(false), []);
   const toggleTag = useCallback((tag: string) => {
     setSelectedTags((prev) => (prev.includes(tag) ? prev.filter((x) => x !== tag) : [...prev, tag]));
@@ -103,23 +137,14 @@ const StationSelectorList = ({
       .sort((a, b) => a.tag.localeCompare(b.tag));
   }, [rest]);
 
-  // фильтрация: станция подходит, если у неё есть хоть один выбранный тег;
-  // сортировка: по первому тегу (tags[0]), внутри тега — по названию
-  const shown = useMemo(() => {
-    let list = rest;
-    if (selectedTags.length > 0) {
-      list = list.filter((station) => (station.tags || []).some((tag) => selectedTags.includes(tag)));
-    }
-    if (sortByTags) {
-      list = [...list].sort((a, b) => {
-        const ta = (a.tags?.[0] || '').toLowerCase();
-        const tb = (b.tags?.[0] || '').toLowerCase();
-        if (ta !== tb) return ta.localeCompare(tb);
-        return a.title.localeCompare(b.title);
-      });
-    }
-    return list;
-  }, [rest, selectedTags, sortByTags]);
+  // фильтрация: станция подходит, если у неё есть хоть один выбранный тег
+  const filtered = useMemo(() => {
+    if (selectedTags.length === 0) return rest;
+    return rest.filter((station) => (station.tags || []).some((tag) => selectedTags.includes(tag)));
+  }, [rest, selectedTags]);
+
+  const shown = applySort(filtered, allSort);
+  const likedShown = applySort(liked, favSort);
 
   // стабильный объект: не ломает memo у 91 элемента при обычных ре-рендерах
   const labels = useMemo<StationItemLabels>(() => ({
@@ -128,17 +153,56 @@ const StationSelectorList = ({
     deleteStation: t('deleteStation'),
   }), [t]);
 
+  const sortOptions = useMemo(() => [
+    { id: 'last' as SortMode, label: t('sortLast') },
+    { id: 'most' as SortMode, label: t('sortMost') },
+    { id: 'alpha' as SortMode, label: t('sortAlpha') },
+  ], [t]);
+
+  const sortButton = (group: 'fav' | 'all', value: SortMode) => {
+    const select = (id: SortMode) => {
+      if (group === 'fav') setFavSort(id);
+      else setAllSort(id);
+      setOpenSort(null);
+    };
+    return (
+      <>
+        <button
+          type="button"
+          className={[styles.iconBtn, value !== 'default' ? styles['--active'] : ''].join(' ')}
+          onClick={() => setOpenSort((prev) => (prev === group ? null : group))}
+          aria-haspopup="true"
+          aria-expanded={openSort === group}
+          aria-label={t('sortMenu')}
+        >
+          <FontAwesomeIcon icon={faArrowDownAZ} aria-hidden="true" />
+        </button>
+        <SortMenu
+          open={openSort === group}
+          value={value}
+          options={group === 'all'
+            ? [{ id: 'default' as SortMode, label: t('sortDefault') }, ...sortOptions]
+            : sortOptions}
+          onSelect={select}
+        />
+      </>
+    );
+  };
+
+  const favControls = sortButton('fav', favSort);
+
   const allControls = (
     <>
+      {sortButton('all', allSort)}
       {/* сортировка по тегам: нажата — активна (акцент) */}
       <button
         type="button"
-        className={[styles.iconBtn, sortByTags ? styles['--active'] : ''].join(' ')}
-        onClick={() => setSortByTags((prev) => !prev)}
-        aria-pressed={sortByTags}
+        className={[styles.iconBtn, allSort === 'tags' ? styles['--active'] : ''].join(' ')}
+        onClick={() => setAllSort((prev) => (prev === 'tags' ? 'default' : 'tags'))}
+        aria-pressed={allSort === 'tags'}
         aria-label={t('sortByTags')}
       >
-        <FontAwesomeIcon icon={faArrowDownAZ} aria-hidden="true" />
+        <FontAwesomeIcon icon={faTags} aria-hidden="true" />
       </button>
       {/* фильтр по тегам: попап с чекбоксами */}
       <button
@@ -160,16 +224,18 @@ const StationSelectorList = ({
         onClear={clearTags}
         onClose={closeFilter}
       />
-      {/* подложка на весь экран: клик вне попапа закрывает его */}
-      {filterOpen && <div className={styles.cover} onClick={closeFilter} aria-hidden="true" />}
     </>
   );
 
   return (
-    <ul className={styles.StationSelectorList}>
-      {renderGroup(liked, slug, playingSlug, labels, onLike, onSelect, onDeleteStation, t('favorites'))}
-      {renderGroup(shown, slug, playingSlug, labels, onLike, onSelect, onDeleteStation, liked.length > 0 ? t('all') : undefined, allControls, t('nothingFound'))}
-    </ul>
+    <>
+      {/* подложка на весь экран: клик вне попапа закрывает его */}
+      {(openSort || filterOpen) && <div className={styles.cover} onClick={openSort ? closeSort : closeFilter} aria-hidden="true" />}
+      <ul className={styles.StationSelectorList}>
+        {renderGroup(likedShown, slug, playingSlug, labels, onLike, onSelect, onDeleteStation, t('favorites'), favControls)}
+        {renderGroup(shown, slug, playingSlug, labels, onLike, onSelect, onDeleteStation, liked.length > 0 ? t('all') : undefined, allControls, t('nothingFound'))}
+      </ul>
+    </>
   );
 };
 
