@@ -1,5 +1,6 @@
 import StationInterface from '@/types/StationInterface';
 import { getPlayStats } from '@/api/playStats';
+import { isStationNew, partitionNew } from './newStations';
 
 // режимы сортировки списков станций (см. StationSelectorList / SortMenu):
 // default — исходный порядок каталога, tags — по первому тегу,

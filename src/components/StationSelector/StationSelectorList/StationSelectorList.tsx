@@ -1,10 +1,12 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowDownAZ, faFilter, faTags } from '@fortawesome/free-solid-svg-icons';
+import { faArrowDownAZ, faChevronDown, faFilter, faTags } from '@fortawesome/free-solid-svg-icons';
 
 import StationInterface from '@/types/StationInterface';
 import useLang from '@/hooks/useLang';
+import { getLocalStorage, setLocalStorage } from '@/api/localStorage';
 import { collectTagOptions, filterByTags, sortStations } from '@/utils/stationList';
+import { isStationNew, partitionNew } from '@/utils/newStations';
 
 import StationSelectorItem, { StationItemLabels } from '../StationSelectorItem/StationSelectorItem';
 import TagFilter from '../TagFilter/TagFilter';
@@ -24,7 +26,8 @@ interface Props {
 
 // применяет режим сортировки к копии списка — логика в utils/stationList.ts
 
-// рендерит один перечень станций (без заголовка, если группа единственная)
+// рендерит один перечень станций (без заголовка, если группа единственная);
+// заголовок кликабелен — сворачивает/разворачивает секцию
 const renderGroup = (
   stations: StationInterface[],
   slug: string,
@@ -36,6 +39,9 @@ const renderGroup = (
   section?: string,
   controls?: React.ReactNode,
   emptyText?: string,
+  collapsed?: boolean,
+  onToggleCollapse?: () => void,
+  collapseAria?: { collapsed: string; expanded: string },
 ) => {
   if (stations.length === 0 && !controls) {
     return null;
@@ -47,11 +53,24 @@ const renderGroup = (
           иначе React ругается на гидрацию */}
       {(section || controls) && (
         <li className={styles.sectionRow}>
-          {section && <div className={styles.section}>{section}</div>}
+          <button
+            type="button"
+            className={styles.collapseBtn}
+            onClick={onToggleCollapse}
+            aria-expanded={!collapsed}
+            aria-label={collapseAria ? (collapsed ? collapseAria.collapsed : collapseAria.expanded) : undefined}
+          >
+            <FontAwesomeIcon
+              icon={faChevronDown}
+              aria-hidden="true"
+              className={[styles.chevron, collapsed ? styles['--collapsed'] : ''].join(' ')}
+            />
+            {section && <span className={styles.section}>{section}</span>}
+          </button>
           {controls}
         </li>
       )}
-      {stations.length === 0 && controls ? (
+      {!collapsed && (stations.length === 0 && controls ? (
         <li className={styles.empty}>{emptyText}</li>
       ) : (
         stations.map((station) => (
@@ -61,13 +80,14 @@ const renderGroup = (
             isCurrent={station.slug === slug}
             isPlaying={playingSlug === station.slug}
             isLiked={station.isLiked || false}
+            isNew={isStationNew(station)}
             labels={labels}
             onLike={onLike}
             onSelect={onSelect}
             onDeleteStation={onDeleteStation}
           />
         ))
-      )}
+      ))}
     </React.Fragment>
   );
 };
@@ -93,6 +113,20 @@ const StationSelectorList = ({
   const [favSort, setFavSort] = useState<SortMode>('last');
   const [allSort, setAllSort] = useState<SortMode>('default');
   const [openSort, setOpenSort] = useState<'fav' | 'all' | null>(null);
+  // свёрнутость секций: заголовок кликабелен (шеврон + название);
+  // состояние хранится в localStorage('sectionsCollapsed')
+  const COLLAPSED_KEY = 'sectionsCollapsed';
+  const [collapsed, setCollapsed] = useState<{ fav: boolean; all: boolean }>(
+    () => getLocalStorage<{ fav: boolean; all: boolean }>(COLLAPSED_KEY, { fav: false, all: false })
+      || { fav: false, all: false },
+  );
+  const toggleCollapsed = useCallback((group: 'fav' | 'all') => {
+    setCollapsed((prev) => {
+      const next = { ...prev, [group]: !prev[group] };
+      setLocalStorage(COLLAPSED_KEY, next);
+      return next;
+    });
+  }, []);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [filterOpen, setFilterOpen] = useState(false);
   const closeSort = useCallback(() => setOpenSort(null), []);
@@ -111,7 +145,12 @@ const StationSelectorList = ({
     [rest, selectedTags],
   );
 
-  const shown = sortStations(filtered, allSort);
+  // «новые» станции (добавлены за последние 48 ч) — отдельным блоком СВЕРХУ
+  // списка All stations при любом режиме сортировки (свежие добавленные
+  // первыми); остальные — после блока
+  const [freshAll, restAll] = useMemo(() => partitionNew(filtered), [filtered]);
+
+  const shown = [...freshAll, ...sortStations(restAll, allSort)];
   const likedShown = sortStations(liked, favSort);
 
   // стабильный объект: не ломает memo у 91 элемента при обычных ре-рендерах
@@ -119,6 +158,7 @@ const StationSelectorList = ({
     like: t('like'),
     unlike: t('unlike'),
     deleteStation: t('deleteStation'),
+    newBadge: t('newBadge'),
   }), [t]);
 
   const sortOptions = useMemo(() => [
@@ -200,8 +240,36 @@ const StationSelectorList = ({
       {/* подложка на весь экран: клик вне попапа закрывает его */}
       {(openSort || filterOpen) && <div className={styles.cover} onClick={openSort ? closeSort : closeFilter} aria-hidden="true" />}
       <ul className={styles.StationSelectorList}>
-        {renderGroup(likedShown, slug, playingSlug, labels, onLike, onSelect, onDeleteStation, t('favorites'), favControls)}
-        {renderGroup(shown, slug, playingSlug, labels, onLike, onSelect, onDeleteStation, liked.length > 0 ? t('all') : undefined, allControls, t('nothingFound'))}
+        {renderGroup(
+          likedShown,
+          slug,
+          playingSlug,
+          labels,
+          onLike,
+          onSelect,
+          onDeleteStation,
+          liked.length > 0 ? t('favorites') : undefined,
+          liked.length > 0 ? favControls : undefined,
+          t('nothingFound'),
+          collapsed.fav,
+          () => toggleCollapsed('fav'),
+          { collapsed: t('expand'), expanded: t('collapse') },
+        )}
+        {renderGroup(
+          shown,
+          slug,
+          playingSlug,
+          labels,
+          onLike,
+          onSelect,
+          onDeleteStation,
+          liked.length > 0 ? t('all') : undefined,
+          allControls,
+          t('nothingFound'),
+          collapsed.all,
+          () => toggleCollapsed('all'),
+          { collapsed: t('expand'), expanded: t('collapse') },
+        )}
       </ul>
     </>
   );

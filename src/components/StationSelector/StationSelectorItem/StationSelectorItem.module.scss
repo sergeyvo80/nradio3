@@ -39,6 +39,27 @@
 }
 
 // метка "local" + крест удаления у локальных станций — справа, перед звездой
+// бейдж «Новая»: свежие станции (dateAdded ≤ 48 ч); зелёный positive,
+// текст цвета фона — как бейдж счётчика на иконке фильтра
+.newBadge {
+  flex: none;
+  background-color: var(--positive-color);
+  color: var(--bg-color);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 8px;
+
+  @media #{main.$mob} {
+    font-size: main.vwMax(8px);
+    letter-spacing: main.vwMax(0.8px);
+    padding: main.vwMax(1.5px) main.vwMax(5px);
+    border-radius: main.vwMax(8px);
+  }
+}
+
 .local {
   font-size: 13px;
   display: flex;

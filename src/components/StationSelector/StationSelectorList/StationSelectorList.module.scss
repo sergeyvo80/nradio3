@@ -44,6 +44,34 @@
   }
 }
 
+// кнопка заголовка секции: клик — свернуть/развернуть список.
+// Внутри прежняя надпись .section (шрифты наследуются)
+.collapseBtn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+// шеврон: при свёрнутой секции поворачивается к «вправо»
+.chevron {
+  flex: none;
+  font-size: 10px;
+  color: var(--item-color);
+  opacity: 0.5;
+  transition: transform 0.2s ease;
+
+  &.--collapsed {
+    transform: rotate(-90deg);
+  }
+}
+
 // иконки сортировки/фильтра: приглушённые, активная — акцентная
 .iconBtn {
   flex: none;

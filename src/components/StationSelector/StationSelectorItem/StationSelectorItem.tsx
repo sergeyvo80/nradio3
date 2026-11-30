@@ -16,6 +16,7 @@ export interface StationItemLabels {
   like: string;
   unlike: string;
   deleteStation: string;
+  newBadge: string;
 }
 
 interface Props {
@@ -24,6 +25,8 @@ interface Props {
   // станция реально воспроизводится — показываем эквалайзер
   isPlaying?: boolean;
   isLiked?: boolean;
+  // станция добавлена в каталог за последние 48 ч — бейдж «NEW»
+  isNew?: boolean;
   labels: StationItemLabels;
   onLike?: (slug: string) => void;
   onSelect?: (slug: string) => void;
@@ -35,6 +38,7 @@ const StationSelectorItem = memo(({
   isCurrent,
   isPlaying,
   isLiked,
+  isNew,
   labels,
   onLike,
   onSelect,
@@ -74,6 +78,7 @@ const StationSelectorItem = memo(({
       {/* эквалайзер «играет» — только пока станция реально воспроизводится;
           модификация list: высота = высоте звезды справа (27px) */}
       {isCurrent && isPlaying && <LiveEq variant="list" />}
+      {isNew && <span className={styles.newBadge}>{labels.newBadge}</span>}
       {station.isLocal && (
         <div className={styles.local}>
           local
