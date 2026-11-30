@@ -175,11 +175,17 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   прод `next start -p 3003`. Если браузер видел прод-сборку на том же origin — остался
   service worker: чистится страницей `public/sw-cleanup.html` (кнопка снимает worker
   и кэши), иначе — вечный цикл перезагрузок на устаревшем HTML.
-- **Каталог станций** (`src/data/stations.json`, 111 штук): все с HTTPS-стримами и
+- **Каталог станций** (`src/data/stations.json`, 115 штук): все с HTTPS-стримами и
   битрейтом ≥128; новые проверять ffprobe с живого эфира (`format.bit_rate`), недоступные
-  с сети владельца — отбраковывать (Radio France, ABC AU, Radio Caroline, Rinse, Frisky
-  не отвечают из РФ). `stream` — один URL; теги — строчные латинские, из них собирается
-  фильтр-попап (см. сортировки выше). Изменение json требует пересборки (SSG).
+  с сети владельца — отбраковывать (Radio France, ABC AU, Radio Caroline, Rinse, Frisky,
+  Record — их aacp фактически 96k — не отвечают/не проходят). **Грабли Hirschmilch**:
+  на сервере :7000 ВСЕ mount-ы (breaks/electro/psybient/dnb/eurodance/...) — это
+  фолбэк на один и тот же эфир (icy-name у всех «Hirschmilch Progressive»);
+  разные каналы только на xfer.hirschmilch.de:8001 (techno/psytrance/electronic/
+  hypnotic) и прог-хаус/органик-хаус на :7000. Проверять различимость каналов
+  по заголовкам icy-name, а не по наличию аудио. `stream` — один URL; теги —
+  строчные латинские, из них собирается фильтр-попап (см. сортировки выше).
+  Изменение json требует пересборки (SSG).
 - Рабочий коммит только по команде пользователя («закомить»); gitmoji-формат (см. Preferences).
 
 

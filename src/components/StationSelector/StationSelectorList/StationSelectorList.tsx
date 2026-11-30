@@ -27,7 +27,8 @@ interface Props {
 // применяет режим сортировки к копии списка — логика в utils/stationList.ts
 
 // рендерит один перечень станций (без заголовка, если группа единственная);
-// заголовок кликабелен — сворачивает/разворачивает секцию
+// заголовок кликабелен — сворачивает/разворачивает секцию; счётчик станций
+// рядом с названием
 const renderGroup = (
   stations: StationInterface[],
   slug: string,
@@ -65,7 +66,13 @@ const renderGroup = (
               aria-hidden="true"
               className={[styles.chevron, collapsed ? styles['--collapsed'] : ''].join(' ')}
             />
-            {section && <span className={styles.section}>{section}</span>}
+            {section && (
+              <span className={styles.section}>
+                {section}
+                {' '}
+                <span className={styles.count}>({stations.length})</span>
+              </span>
+            )}
           </button>
           {controls}
         </li>
@@ -263,7 +270,7 @@ const StationSelectorList = ({
           onLike,
           onSelect,
           onDeleteStation,
-          liked.length > 0 ? t('all') : undefined,
+          t('all'),
           allControls,
           t('nothingFound'),
           collapsed.all,
