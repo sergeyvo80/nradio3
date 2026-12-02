@@ -18,9 +18,9 @@ const nextConfig: NextConfig = {
   devIndicators: {
     position: 'top-right',
   },
-  // просмотр дев-версии с телефона по LAN (192.168.0.194): без этого
-  // Next 16 блокирует HMR-сокет /_next/hmr с чужого origin
-  allowedDevOrigins: ['192.168.0.194'],
+  // просмотр дев-версии с телефона по LAN (192.168.0.194) и из вкладки
+  // ревью (127.0.0.1): без этих origin Next 16 блокирует HMR-сокет
+  allowedDevOrigins: ['192.168.0.194', '127.0.0.1'],
   // базовые security-заголовки (CSP намеренно не задаём: GTM и inline-скрипты
   // Next требуют nonce-инфраструктуры, иначе ломается аналитика)
   async headers() {

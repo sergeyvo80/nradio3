@@ -10,11 +10,12 @@ import { persistThemeVars } from './themeVars';
 // - forest   — тёмно-зелёный (лесная хвоя): мятный акцент (лого/play), лайм для лайков
 // - day      — светлая нейтральная: оранжевый акцент Yaru, тёмно-зелёный для лайков
 // - sage     — светло-зелёная (шалфей), парная к forest: тёмно-зелёный акцент, оливковый лайм
+// - gigachat — глубокий тёмно-синий (GigaChat): сине-фиолетовый акцент, бирюзовый лайк
 // - custom   — произвольная тема через пикер цвета (colorState в localStorage)
 // Переключение — в меню «⋮» шапки (ThemeSwitcher), выбор хранится в localStorage('theme').
 
 export const THEME_KEY = 'theme';
-export type ThemeName = 'yaru' | 'aurora' | 'midnight' | 'forest' | 'day' | 'sage' | 'custom';
+export type ThemeName = 'yaru' | 'aurora' | 'midnight' | 'forest' | 'day' | 'sage' | 'gigachat' | 'custom';
 export const THEME_EVENT = 'nr-theme-change';
 
 // палитры named-тем (нужны переключателю: свотч цвета в кнопке темы)
@@ -128,6 +129,25 @@ export const THEMES: Record<Exclude<ThemeName, 'custom'>, ColorsInterface> = {
     // оливковый (тёмный лайм): лайкнутые звёзды, подписи, версия
     '--positive-color': '#5F7F1D',
   },
+  gigachat: {
+    // глубокий тёмно-синий (GigaChat): сине-фиолетовый акцент, бирюзовый лайк
+    '--bg-color': '#0D0F1A',
+    '--second-bg-color': '#161928',
+    // приглушённый сине-фиолетовый: нелайкнутые звёзды и разделители
+    '--border-color': '#2A2D4A',
+    // сине-фиолетовый: лого, FM0, play, планка текущей станции
+    '--current-color': '#7B61FF',
+    '--shadow-color': '#05060D8c',
+    '--error-bg-color': '#2A0D14',
+    '--error-border-color': '#5C1A2E',
+    '--error-color': '#E980A0',
+    '--color': '#D0D2E0',
+    '--item-color': '#D0D2E0',
+    '--link-color': '#D0D2E0',
+    '--visited-color': '#8F93B0',
+    // бирюзовый: лайкнутые звёзды, подписи станций, версия в меню
+    '--positive-color': '#3CE0C8',
+  },
 };
 
 // применяет набор переменных темы на корень документа
@@ -193,7 +213,7 @@ export const getTheme = (): ThemeName => {
       return 'custom';
     }
     const saved = window.localStorage.getItem(THEME_KEY);
-    if (saved && ['yaru', 'aurora', 'midnight', 'forest', 'day', 'sage'].includes(saved)) {
+    if (saved && ['yaru', 'aurora', 'midnight', 'forest', 'day', 'sage', 'gigachat'].includes(saved)) {
       return saved as ThemeName;
     }
   } catch {
