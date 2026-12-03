@@ -35,12 +35,14 @@ describe('isStationNew', () => {
 });
 
 describe('partitionNew', () => {
+  const NOW = Date.parse('2026-11-30T12:00:00Z');
+
   it('новые — отдельным блоком, свежие добавленные первыми', () => {
     const [fresh, rest] = partitionNew([
       mk('old', '2026-11-01T00:00:00Z', 'Old'),
       mk('fresh2', '2026-11-30T10:00:00Z', 'Fresh 2'),
       mk('fresh1', '2026-11-30T11:00:00Z', 'Fresh 1'),
-    ]);
+    ], NOW);
     expect(fresh.map((s) => s.slug)).toEqual(['fresh1', 'fresh2']);
     expect(rest.map((s) => s.slug)).toEqual(['old']);
   });
@@ -49,7 +51,7 @@ describe('partitionNew', () => {
     const [fresh, rest] = partitionNew([
       mk('a', '2026-01-01T00:00:00Z'),
       mk('b', '2026-01-02T00:00:00Z'),
-    ]);
+    ], NOW);
     expect(fresh).toHaveLength(0);
     expect(rest.map((s) => s.slug)).toEqual(['a', 'b']);
   });

@@ -287,7 +287,8 @@ const NRadioContainer = ({ slug }: Props) => {
   }, []);
 
   // запуск: URL имеет приоритет (глубокая ссылка), затем восстановление последней
-  // воспроизводимой станции из localStorage — она же отражается в адресе
+  // воспроизводимой станции из localStorage — она же отражается в адресе.
+  // Первый визит (пустой localStorage, без ?station=) — случайная станция
   useEffect(() => {
     const urlSlug = new URLSearchParams(window.location.search).get('station');
     if (urlSlug) {
@@ -299,11 +300,20 @@ const NRadioContainer = ({ slug }: Props) => {
       if (saved) {
         setActiveSlug(saved);
         window.history.replaceState(window.history.state, '', `?station=${saved}`);
+        return;
+      }
+      // первый визит: случайная станция каталога (SSG всегда рендерит
+      // дефолтную — выбор происходит на клиенте после гидрации)
+      if (stations.length > 0) {
+        const random = stations[Math.floor(Math.random() * stations.length)];
+        setActiveSlug(random.slug);
+        window.history.replaceState(window.history.state, '', `?station=${random.slug}`);
       }
     } catch {
       // нет доступа к localStorage — откроется стартовая станция
     }
-  }, []);
+    // один раз на монтирование: повторный запуск не должен перевыбирать станцию
+  }, [stations]);
 
   // back/forward в браузере — синхронизация с ?station= из истории
   useEffect(() => {
@@ -317,15 +327,17 @@ const NRadioContainer = ({ slug }: Props) => {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // каждая появившаяся на экране станция — «последняя воспроизводимая»
-  // (заодно перекрывает дефолт, записанный до завершения восстановления)
+  // каждая появившаяся на экране станция — «последняя воспроизводимая»,
+  // НО стартовую (SSR-дефолт, slug-проп) не пишем: это не выбор пользователя,
+  // а её запись побеждала случайный выбор первого визита (гонка эффектов)
   useEffect(() => {
+    if (station.slug === slug) return;
     try {
       window.localStorage.setItem(LAST_STATION_KEY, station.slug);
     } catch {
       // нет доступа к localStorage
     }
-  }, [station]);
+  }, [station, slug]);
 
   // при смене станции продолжаем играть, если плеер играл ИЛИ грузится:
   // клик по станции всегда переключает поток и сбрасывает запуск

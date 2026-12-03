@@ -12,11 +12,14 @@ export const isStationNew = (station: StationInterface, now = Date.now()): boole
 
 // разбиение списка: «новые» — отдельным блоком сверху (свежие добавленные
 // первыми), остальные — после; используется в списке All stations
-export const partitionNew = (list: StationInterface[]): [StationInterface[], StationInterface[]] => {
+export const partitionNew = (
+  list: StationInterface[],
+  now = Date.now(),
+): [StationInterface[], StationInterface[]] => {
   const fresh: StationInterface[] = [];
   const rest: StationInterface[] = [];
   list.forEach((station) => {
-    if (isStationNew(station)) fresh.push(station);
+    if (isStationNew(station, now)) fresh.push(station);
     else rest.push(station);
   });
   fresh.sort((a, b) => {
