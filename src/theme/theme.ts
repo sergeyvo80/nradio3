@@ -219,7 +219,7 @@ export const getTheme = (): ThemeName => {
   } catch {
     // нет localStorage — дефолт
   }
-  return 'yaru';
+  return 'forest';
 };
 
 // включает named-тему (или только помечает custom — цвета уже применены пикером)
