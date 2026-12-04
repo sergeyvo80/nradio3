@@ -1489,5 +1489,43 @@
       "progressive"
     ],
     "stream": "https://xfer.hirschmilch.de:8001/progressive.mp3"
+  },
+  {
+    "slug": "brokenbeats",
+    "title": "Brokenbeats [Brokenbeats]",
+    "website": "https://brokenbeats.co.uk",
+    "dateAdded": "2026-12-04",
+    "dateUpdated": "2026-12-04",
+    "bitrate": 320,
+    "tags": [
+      "drumandbass",
+      "jungle"
+    ],
+    "stream": "https://stream.brokenbeats.net/tune"
+  },
+  {
+    "slug": "jungle-planet",
+    "title": "Jungle Planet [Jungle Planet]",
+    "website": "https://jungleplanet.co.uk",
+    "dateAdded": "2026-12-04",
+    "dateUpdated": "2026-12-04",
+    "bitrate": 320,
+    "tags": [
+      "drumandbass",
+      "jungle"
+    ],
+    "stream": "https://phoebe.streamerr.co:3650/;"
+  },
+  {
+    "slug": "dnbfm",
+    "title": "DNBFM [DNBFM]",
+    "website": "https://dnbfm.ru",
+    "dateAdded": "2026-12-04",
+    "dateUpdated": "2026-12-04",
+    "bitrate": 320,
+    "tags": [
+      "drumandbass"
+    ],
+    "stream": "https://air.dnbfm.ru/listen/player/qplay"
   }
 ]

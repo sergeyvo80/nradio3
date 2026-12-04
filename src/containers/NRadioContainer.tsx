@@ -290,6 +290,10 @@ const NRadioContainer = ({ slug }: Props) => {
   // воспроизводимой станции из localStorage — она же отражается в адресе.
   // Первый визит (пустой localStorage, без ?station=) — случайная станция
   useEffect(() => {
+    // кэш ещё не готов (редкий первый рендер) — восстановим на следующем
+    // прогоне (зависимость — длина каталога, не сам массив: его размер
+    // меняется [] -> [115] и React ругается на непостоянные deps)
+    if (stations.length === 0) return;
     const urlSlug = new URLSearchParams(window.location.search).get('station');
     if (urlSlug) {
       setActiveSlug(urlSlug);
@@ -304,16 +308,13 @@ const NRadioContainer = ({ slug }: Props) => {
       }
       // первый визит: случайная станция каталога (SSG всегда рендерит
       // дефолтную — выбор происходит на клиенте после гидрации)
-      if (stations.length > 0) {
-        const random = stations[Math.floor(Math.random() * stations.length)];
-        setActiveSlug(random.slug);
-        window.history.replaceState(window.history.state, '', `?station=${random.slug}`);
-      }
+      const random = stations[Math.floor(Math.random() * stations.length)];
+      setActiveSlug(random.slug);
+      window.history.replaceState(window.history.state, '', `?station=${random.slug}`);
     } catch {
       // нет доступа к localStorage — откроется стартовая станция
     }
-    // один раз на монтирование: повторный запуск не должен перевыбирать станцию
-  }, [stations]);
+  }, [stations.length]);
 
   // back/forward в браузере — синхронизация с ?station= из истории
   useEffect(() => {
