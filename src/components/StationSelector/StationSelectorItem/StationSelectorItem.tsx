@@ -67,6 +67,8 @@ const StationSelectorItem = memo(({
       <Link href={`?station=${station.slug}`} className={`${styles.link} stationSelectorLink`} onClick={onSelectHandler}>
         <div className={styles.txt}>
           <h3 className={styles.title}>{station.title}</h3>
+          {/* бейдж «New» — под названием, для станций моложе 48 ч */}
+          {isNew && <span className={styles.newBadge}>{labels.newBadge}</span>}
           {/* подпись только у текущей: жанр (как в макете) */}
           {isCurrent && (
             <span className={styles.sub}>
@@ -78,7 +80,6 @@ const StationSelectorItem = memo(({
       {/* эквалайзер «играет» — только пока станция реально воспроизводится;
           модификация list: высота = высоте звезды справа (27px) */}
       {isCurrent && isPlaying && <LiveEq variant="list" />}
-      {isNew && <span className={styles.newBadge}>{labels.newBadge}</span>}
       {station.isLocal && (
         <div className={styles.local}>
           local
