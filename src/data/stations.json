@@ -1527,5 +1527,43 @@
       "drumandbass"
     ],
     "stream": "https://air.dnbfm.ru/listen/player/qplay"
+  },
+  {
+    "slug": "techno-club-181fm",
+    "title": "Techno Club [181.FM]",
+    "website": "https://www.181fm.com",
+    "dateAdded": "2026-12-04",
+    "dateUpdated": "2026-12-04",
+    "bitrate": 128,
+    "tags": [
+      "techno"
+    ],
+    "stream": "https://listen.181fm.com/181-technoclub_128k.mp3"
+  },
+  {
+    "slug": "musical-decadence",
+    "title": "Musical Decadence [Musical Decadence]",
+    "website": "https://musicaldecadence.ru",
+    "dateAdded": "2026-12-04",
+    "dateUpdated": "2026-12-04",
+    "bitrate": 128,
+    "tags": [
+      "techno",
+      "dark"
+    ],
+    "stream": "https://stream.musicaldecadence.ru/live"
+  },
+  {
+    "slug": "intense-radio",
+    "title": "Intense Radio [Intense]",
+    "website": "https://www.live-streams.nl",
+    "dateAdded": "2026-12-04",
+    "dateUpdated": "2026-12-04",
+    "bitrate": 256,
+    "tags": [
+      "house",
+      "techno"
+    ],
+    "stream": "https://secure.live-streams.nl/main"
   }
 ]
