@@ -36,18 +36,21 @@
   overflow: hidden;
   text-overflow: ellipsis;
   @include typography.h3;
+
+  // радиостанция в скобках (источник) — сильно бледнее названия станции:
+  // название прочитывается, источник едва различим (по просьбе пользователя)
+  .source {
+    color: var(--item-color);
+    opacity: 0.35;
+  }
 }
 
 // метка "local" + крест удаления у локальных станций — справа, перед звездой
 // бейдж «Новая»: свежие станции (dateAdded ≤ 48 ч); зелёный positive,
-// текст цвета фона — как бейдж счётчика на иконке фильтра.
-// Стоит ПОД названием станции (внутри .txt): колонка тянется на всю
-// ширину, поэтому align-self: flex-start держит ширину плашки по тексту.
-// Размер прежний: 6.75px десктоп / 4.8px мобильный
+// текст цвета фона — в одну строку с жанром (.meta)
+// Размер: 6.75px десктоп / 4.8px мобильный
 .newBadge {
   flex: none;
-  align-self: flex-start;
-  margin-top: 2px;
   background-color: var(--positive-color);
   color: var(--bg-color);
   font-size: 6.75px;
@@ -101,20 +104,29 @@
   flex: 1;
 }
 
-// подпись текущей станции: «жанр · играет»
+// строка меты: бейдж «New» + жанр (tags[0]) в одну строку — у всех станций
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  // отступ от названия: 2 -> 1.6 (-20%) -> 1.28 (-20%) -> 0.9 (-30%)
+  margin-top: 0.9px;
+  min-width: 0;
+}
+
+// подпись жанра: приглушённый позитивный зелёный, сжимается с многоточием
 .sub {
   font-size: 11px;
   font-weight: 500;
   color: var(--positive-color);
-  opacity: 0.85;
-  margin-top: 2px;
+  opacity: 0.55;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  min-width: 0;
 
   @media #{main.$mob} {
     font-size: main.vwMax(10px);
-    margin-top: main.vwMax(2px);
   }
 }
 

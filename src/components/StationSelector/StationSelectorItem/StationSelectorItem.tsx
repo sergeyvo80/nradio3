@@ -5,6 +5,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { memo, useCallback } from 'react';
 
 import StationInterface from '@/types/StationInterface';
+import getStationSource from '@/utils/getStationSource';
 
 import LiveEq from '../../LiveEq/LiveEq';
 
@@ -47,6 +48,10 @@ const StationSelectorItem = memo(({
 
   const onDeleteStationHandler = useCallback(() => onDeleteStation(station.slug), [station, onDeleteStation]);
 
+  // источник из скобок названия («Groove Salad [SomaFM]» → «SomaFM»);
+  // у станций без скобок (локальные) источника нет — остаётся голое название
+  const stationSource = getStationSource(station);
+
   // PWA/serverless: переключение станции — на клиенте (данные уже загружены),
   // без запроса к серверу; href остаётся для SEO и «открыть в новой вкладке»
   const onSelectHandler = useCallback((event: React.MouseEvent) => {
@@ -66,15 +71,16 @@ const StationSelectorItem = memo(({
     >
       <Link href={`?station=${station.slug}`} className={`${styles.link} stationSelectorLink`} onClick={onSelectHandler}>
         <div className={styles.txt}>
-          <h3 className={styles.title}>{station.title}</h3>
-          {/* бейдж «New» — под названием, для станций моложе 48 ч */}
-          {isNew && <span className={styles.newBadge}>{labels.newBadge}</span>}
-          {/* подпись только у текущей: жанр (как в макете) */}
-          {isCurrent && (
-            <span className={styles.sub}>
-              {station.tags[0]}
-            </span>
-          )}
+          <h3 className={styles.title}>
+            {station.title.replace(/\s*\[[^\]]*\]\s*$/, '')}
+            {stationSource !== 'local' && <span className={styles.source}>{' [' + stationSource + ']'}</span>}
+          </h3>
+          {/* строка меты: бейдж «New» (моложе 48 ч) + жанр (tags[0]) —
+              теперь у ВСЕХ станций, не только у текущей */}
+          <div className={styles.meta}>
+            {isNew && <span className={styles.newBadge}>{labels.newBadge}</span>}
+            {station.tags[0] && <span className={styles.sub}>{station.tags[0]}</span>}
+          </div>
         </div>
       </Link>
       {/* эквалайзер «играет» — только пока станция реально воспроизводится;
