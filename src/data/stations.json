@@ -1565,5 +1565,70 @@
       "techno"
     ],
     "stream": "https://secure.live-streams.nl/main"
+  },
+  {
+    "slug": "ozora-chill",
+    "title": "Ozora Chill [Ozora]",
+    "website": "https://radiozora.fm",
+    "dateAdded": "2026-12-06",
+    "dateUpdated": "2026-12-06",
+    "bitrate": 192,
+    "tags": [
+      "psybient",
+      "psychill"
+    ],
+    "stream": "https://chill.out.airtime.pro/chill_a"
+  },
+  {
+    "slug": "psyndora-chillout",
+    "title": "Psyndora Chillout [Psyndora]",
+    "website": "https://www.psyndora.com",
+    "dateAdded": "2026-12-06",
+    "dateUpdated": "2026-12-06",
+    "bitrate": 128,
+    "tags": [
+      "psybient",
+      "chillout"
+    ],
+    "stream": "https://cast.magicstreams.gr/sc/psychill/stream"
+  },
+  {
+    "slug": "psybient-sunset",
+    "title": "Psybient Sunset [MixLive]",
+    "website": "https://mixlive.ie/stream/psybient-sunset/",
+    "dateAdded": "2026-12-06",
+    "dateUpdated": "2026-12-06",
+    "bitrate": 192,
+    "tags": [
+      "psybient",
+      "chillout"
+    ],
+    "stream": "https://strw3.openstream.co/932?aw_0_1st.collectionid=6517&stationId=6517"
+  },
+  {
+    "slug": "pyramid-radio",
+    "title": "Pyramid Radio [Pyramid]",
+    "website": "https://radio.pyramidfestival.com",
+    "dateAdded": "2026-12-06",
+    "dateUpdated": "2026-12-06",
+    "bitrate": 192,
+    "tags": [
+      "psybient",
+      "ambient"
+    ],
+    "stream": "https://a5.asurahosting.com:7540/radio.mp3"
+  },
+  {
+    "slug": "psychedelic-secret",
+    "title": "Psychedelic Secret [Psychedelic Secret]",
+    "website": "https://www.psychedelicsecretsradio.com",
+    "dateAdded": "2026-12-06",
+    "dateUpdated": "2026-12-06",
+    "bitrate": 128,
+    "tags": [
+      "psybient",
+      "psytrance"
+    ],
+    "stream": "https://solid48.streamupsolutions.com/proxy/bglsokon?mp=/=stream"
   }
 ]
