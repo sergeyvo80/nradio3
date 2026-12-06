@@ -66,7 +66,10 @@ describe('Page', () => {
     );
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('FMØ');
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Groove Salad [SomaFM]');
+    // источник переехал из заголовка в строку меты: h2 — только имя,
+    // «SomaFM» — в подписи под названием (источник и в списке, и в плеере)
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Groove Salad');
+    expect(screen.getAllByText(/SomaFM/).length).toBeGreaterThanOrEqual(1);
 
     const headings = screen.getAllByRole('heading', { level: 3 });
     expect(headings.length).toBe(3);     
