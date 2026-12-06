@@ -54,34 +54,33 @@ const Station = memo(({
       </div>
 
       <div className={styles.txt}>
-        {/* только название: источник переехал во вторую строку (как в списке) */}
+        {/* название станции — первой строкой, шрифт как в списке (h3) */}
         <h2 className={styles.title}>
           {station.title.replace(/\s*\[[^\]]*\]\s*$/, '')}
         </h2>
-        {/* строка меты: бейдж «New» (моложе недели) + битрейт + теги +
-            радио-источник — всё через « · », без скобок */}
+        {/* строка меты: бейдж «New» (моложе недели) + битрейт + теги —
+            шрифты как в списке (13.2px / vwMax(12px)) */}
         <div className={styles.sub}>
           {isStationNew(station) && <span className={styles.newBadge}>{t('newBadge')}</span>}
           {station.bitrate ? `${station.bitrate} kbps` : ''}
           {station.tags.length > 0 && ` · ${station.tags.join(' · ')}`}
-          {getStationSource(station) !== 'local' && (
-            <span className={styles.source}>
-              {(station.bitrate || station.tags.length > 0 ? ' · ' : '') + getStationSource(station)}
-              {/* иконка земли — сайт станции в новом окне (в плеере можно
-                  якорь: здесь нет вложенности в Link, как в карточках) */}
-              <a
-                href={station.website}
-                target="_blank"
-                rel="noreferrer"
-                className={styles.website}
-                aria-label={station.website}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <FontAwesomeIcon icon={faEarthAmericas} aria-hidden="true" />
-              </a>
-            </span>
-          )}
         </div>
+        {/* название радио с иконкой сайта — НИЖНЯЯ строка */}
+        {getStationSource(station) !== 'local' && (
+          <div className={styles.source}>
+            {getStationSource(station)}
+            <a
+              href={station.website}
+              target="_blank"
+              rel="noreferrer"
+              className={styles.website}
+              aria-label={station.website}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <FontAwesomeIcon icon={faEarthAmericas} aria-hidden="true" />
+            </a>
+          </div>
+        )}
       </div>
 
       <div className={styles.actions}>

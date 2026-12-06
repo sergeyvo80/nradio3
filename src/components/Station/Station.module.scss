@@ -16,11 +16,12 @@
   color: var(--item-color);
   background-color: var(--second-bg-color);
   align-items: center;
-  padding: 16px 18px;
+  // вертикальный паддинг −20% (16 -> 12.8px): плашка трёхстрочная
+  padding: 12.8px 18px;
 
   @media #{main.$mob} {
     // + safe-area на телефонах (полоска home-indicator)
-    padding: main.vwMax(12px) main.vwMax(14px) calc(main.vwMax(12px) + env(safe-area-inset-bottom, 0px));
+    padding: main.vwMax(9.6px) main.vwMax(14px) calc(main.vwMax(9.6px) + env(safe-area-inset-bottom, 0px));
     gap: main.vwMax(12px);
     row-gap: main.vwMax(2px);
   }
@@ -79,22 +80,21 @@
   flex: 1;
 }
 
-// подпись под названием в плеере: «320 kbps» + бейдж «New» (моложе недели)
+// строка меты плеера (ПЕРВАЯ строка): «[New] 320 kbps · теги» —
+// шрифты как в списке: 13.2px десктоп / vwMax(12px) мобильный
 .sub {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 13.2px;
   font-weight: 500;
   color: var(--positive-color);
-  margin-top: 3px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 
   @media #{main.$mob} {
-    font-size: main.vwMax(10px);
-    margin-top: main.vwMax(2px);
+    font-size: main.vwMax(12px);
   }
 }
 
@@ -120,14 +120,18 @@
   }
 }
 
-// радио-источник в плеере — сильно бледнее, как в списке, и не жирный;
-// яркость как в списке: 0.35 -> 0.42 -> 0.5 -> 0.7;
-// размер как в списке: 13.2px десктоп / vwMax(12px) мобильный
+// радио-источник в плеере — ВТОРАЯ строка (как в списке): бледный,
+// не жирный, 13.2px / vwMax(12px); иконка сайта рядом
 .source {
   color: var(--item-color);
   opacity: 0.7;
   font-weight: 400;
   font-size: 13.2px;
+  // как отступ названия от меты в списке
+  margin-top: 0.65px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 
   @media #{main.$mob} {
     font-size: main.vwMax(12px);
@@ -179,21 +183,16 @@
   gap: 14px;
 }
 
-// заголовок плеера: 16px, как в макете
+// название станции — ПЕРВАЯ строка плеера, шрифт как в списке карточек
+// (typography.h3: 24px / vwMax(18px), жирный, --link-color)
 .title {
   margin: 0;
-  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  word-break: break-word;
+  white-space: nowrap;
 
-  @include typography.h2;
-  font-size: 16px;
-
-  @media #{main.$mob} {
-    font-size: main.vwMax(14px);
-  }
+  @include typography.h3;
 }
 
 .error {
