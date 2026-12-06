@@ -120,10 +120,37 @@
   }
 }
 
-// источник в скобках в названии плеера — сильно бледнее, как в списке
+// радио-источник в плеере — сильно бледнее, как в списке, и не жирный;
+// яркость как в списке: 0.35 -> 0.42 -> 0.5 -> 0.7;
+// размер как в списке: 13.2px десктоп / vwMax(12px) мобильный
 .source {
   color: var(--item-color);
-  opacity: 0.35;
+  opacity: 0.7;
+  font-weight: 400;
+  font-size: 13.2px;
+
+  @media #{main.$mob} {
+    font-size: main.vwMax(12px);
+  }
+}
+
+// иконка земли после источника — сайт станции в новом окне;
+// как в списке: 0.7em от строки, бледнее источника (0.5), по наведению — акцент
+.website {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin-left: 4px;
+  font-size: 0.7em;
+  color: inherit;
+  cursor: pointer;
+  vertical-align: baseline;
+  opacity: 0.5;
+
+  &:hover {
+    color: var(--current-color);
+    opacity: 1;
+  }
 }
 
 .like {

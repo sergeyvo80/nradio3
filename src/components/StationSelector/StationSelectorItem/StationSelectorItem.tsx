@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { faRemove, faStar } from '@fortawesome/free-solid-svg-icons';
+import { faEarthAmericas, faRemove, faStar } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { memo, useCallback } from 'react';
 
@@ -73,13 +73,21 @@ const StationSelectorItem = memo(({
         <div className={styles.txt}>
           <h3 className={styles.title}>
             {station.title.replace(/\s*\[[^\]]*\]\s*$/, '')}
-            {stationSource !== 'local' && <span className={styles.source}>{' [' + stationSource + ']'}</span>}
           </h3>
-          {/* строка меты: бейдж «New» (моложе недели) + жанр (tags[0]) —
-              теперь у ВСЕХ станций, не только у текущей */}
+          {/* строка меты: бейдж «New» (моложе недели) + жанр (tags[0]) +
+              радио-источник через точку (как теги), без скобок; у станций
+              без скобок (локальные) источника нет */}
           <div className={styles.meta}>
             {isNew && <span className={styles.newBadge}>{labels.newBadge}</span>}
             {station.tags[0] && <span className={styles.sub}>{station.tags[0]}</span>}
+            {stationSource !== 'local' && (
+              <span className={styles.source}>
+                {station.tags[0] ? '· ' : ''}{stationSource}
+                {/* иконка земли — декоративная (в списке некликабельная;
+                    кликабельная ссылка — только в плеере снизу) */}
+                <FontAwesomeIcon icon={faEarthAmericas} className={styles.website} aria-hidden="true" />
+              </span>
+            )}
           </div>
         </div>
       </Link>

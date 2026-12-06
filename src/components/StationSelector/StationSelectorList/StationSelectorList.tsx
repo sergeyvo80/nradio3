@@ -43,6 +43,9 @@ const renderGroup = (
   collapsed?: boolean,
   onToggleCollapse?: () => void,
   collapseAria?: { collapsed: string; expanded: string },
+  /** всего станций в группе (без фильтра) — для счётчика «5 из 124» */
+  totalCount?: number,
+  ofText?: string,
 ) => {
   if (stations.length === 0 && !controls) {
     return null;
@@ -70,7 +73,15 @@ const renderGroup = (
               <span className={styles.section}>
                 {section}
                 {' '}
-                <span className={styles.count}>({stations.length})</span>
+                {/* счётчик: когда фильтр по тегам активен — «5 из 124»,
+                    иначе просто общее количество */}
+                <span className={styles.count}>
+                  (
+                  {totalCount !== undefined && ofText && totalCount !== stations.length
+                    ? `${stations.length} ${ofText} ${totalCount}`
+                    : totalCount ?? stations.length}
+                  )
+                </span>
               </span>
             )}
           </button>
@@ -134,22 +145,36 @@ const StationSelectorList = ({
       return next;
     });
   }, []);
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [filterOpen, setFilterOpen] = useState(false);
+  // фильтры по тегам: у КАЖДОГО списка своё независимое состояние
+  // (выбранные теги favorites и All stations не мешают друг другу)
+  const [favTags, setFavTags] = useState<string[]>([]);
+  const [allTags, setAllTags] = useState<string[]>([]);
+  // какой фильтр открыт ('fav' | 'all' | null)
+  const [filterOpen, setFilterOpen] = useState<'fav' | 'all' | null>(null);
   const closeSort = useCallback(() => setOpenSort(null), []);
-  const closeFilter = useCallback(() => setFilterOpen(false), []);
-  const toggleTag = useCallback((tag: string) => {
-    setSelectedTags((prev) => (prev.includes(tag) ? prev.filter((x) => x !== tag) : [...prev, tag]));
+  const closeFilter = useCallback(() => setFilterOpen(null), []);
+  const toggleTag = useCallback((group: 'fav' | 'all', tag: string) => {
+    const mutate = (prev: string[]) => (prev.includes(tag) ? prev.filter((x) => x !== tag) : [...prev, tag]);
+    if (group === 'fav') setFavTags(mutate);
+    else setAllTags(mutate);
   }, []);
-  const clearTags = useCallback(() => setSelectedTags([]), []);
+  const clearTags = useCallback((group: 'fav' | 'all') => {
+    if (group === 'fav') setFavTags([]);
+    else setAllTags([]);
+  }, []);
 
-  // каталог тегов группы «Все станции» с количеством станций
-  const tagOptions = useMemo(() => collectTagOptions(rest), [rest]);
+  // каталоги тегов каждого списка — считаются по своему набору станций
+  const favTagOptions = useMemo(() => collectTagOptions(liked), [liked]);
+  const allTagOptions = useMemo(() => collectTagOptions(rest), [rest]);
 
   // фильтрация: станция подходит, если у неё есть хоть один выбранный тег
+  const likedFiltered = useMemo(
+    () => filterByTags(liked, favTags),
+    [liked, favTags],
+  );
   const filtered = useMemo(
-    () => filterByTags(rest, selectedTags),
-    [rest, selectedTags],
+    () => filterByTags(rest, allTags),
+    [rest, allTags],
   );
 
   // «новые» станции (добавлены за последнюю неделю) — отдельным блоком СВЕРХУ
@@ -158,7 +183,7 @@ const StationSelectorList = ({
   const [freshAll, restAll] = useMemo(() => partitionNew(filtered), [filtered]);
 
   const shown = [...freshAll, ...sortStations(restAll, allSort)];
-  const likedShown = sortStations(liked, favSort);
+  const likedShown = sortStations(likedFiltered, favSort);
 
   // стабильный объект: не ломает memo у 91 элемента при обычных ре-рендерах
   const labels = useMemo<StationItemLabels>(() => ({
@@ -204,7 +229,38 @@ const StationSelectorList = ({
     );
   };
 
-  const favControls = sortButton('fav', favSort);
+  // кнопка-фильтр: своя у каждого списка; попап с чекбоксами, счётчик
+  // выбранных тегов — бейдж на иконке; состояния у групп независимы
+  const filterButton = (group: 'fav' | 'all', tags: string[], options: typeof favTagOptions) => (
+    <>
+      <button
+        type="button"
+        className={[styles.iconBtn, tags.length > 0 ? styles['--active'] : ''].join(' ')}
+        onClick={() => setFilterOpen((prev) => (prev === group ? null : group))}
+        aria-haspopup="true"
+        aria-expanded={filterOpen === group}
+        aria-label={t('filterTags')}
+      >
+        <FontAwesomeIcon icon={faFilter} aria-hidden="true" />
+        {tags.length > 0 && <span className={styles.badge}>{tags.length}</span>}
+      </button>
+      <TagFilter
+        open={filterOpen === group}
+        options={options}
+        selected={tags}
+        onToggle={(tag) => toggleTag(group, tag)}
+        onClear={() => clearTags(group)}
+        onClose={closeFilter}
+      />
+    </>
+  );
+
+  const favControls = (
+    <>
+      {sortButton('fav', favSort)}
+      {filterButton('fav', favTags, favTagOptions)}
+    </>
+  );
 
   const allControls = (
     <>
@@ -219,33 +275,20 @@ const StationSelectorList = ({
       >
         <FontAwesomeIcon icon={faTags} aria-hidden="true" />
       </button>
-      {/* фильтр по тегам: попап с чекбоксами */}
-      <button
-        type="button"
-        className={[styles.iconBtn, selectedTags.length > 0 ? styles['--active'] : ''].join(' ')}
-        onClick={() => setFilterOpen((prev) => !prev)}
-        aria-haspopup="true"
-        aria-expanded={filterOpen}
-        aria-label={t('filterTags')}
-      >
-        <FontAwesomeIcon icon={faFilter} aria-hidden="true" />
-        {selectedTags.length > 0 && <span className={styles.badge}>{selectedTags.length}</span>}
-      </button>
-      <TagFilter
-        open={filterOpen}
-        options={tagOptions}
-        selected={selectedTags}
-        onToggle={toggleTag}
-        onClear={clearTags}
-        onClose={closeFilter}
-      />
+      {filterButton('all', allTags, allTagOptions)}
     </>
   );
 
   return (
     <>
       {/* подложка на весь экран: клик вне попапа закрывает его */}
-      {(openSort || filterOpen) && <div className={styles.cover} onClick={openSort ? closeSort : closeFilter} aria-hidden="true" />}
+      {(openSort || filterOpen) && (
+        <div
+          className={styles.cover}
+          onClick={openSort ? closeSort : closeFilter}
+          aria-hidden="true"
+        />
+      )}
       <ul className={styles.StationSelectorList}>
         {renderGroup(
           likedShown,
@@ -261,6 +304,8 @@ const StationSelectorList = ({
           collapsed.fav,
           () => toggleCollapsed('fav'),
           { collapsed: t('expand'), expanded: t('collapse') },
+          liked.length,
+          t('of'),
         )}
         {renderGroup(
           shown,
@@ -276,6 +321,8 @@ const StationSelectorList = ({
           collapsed.all,
           () => toggleCollapsed('all'),
           { collapsed: t('expand'), expanded: t('collapse') },
+          rest.length,
+          t('of'),
         )}
       </ul>
     </>

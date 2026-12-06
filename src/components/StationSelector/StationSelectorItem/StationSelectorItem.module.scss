@@ -4,13 +4,12 @@
 .StationSelectorItem {
   // лёгкая карточка: только фон, без рамки и свечения —
   // поверхность отделяется воздухом (см. макет design-mockup).
-  // Вертикальные отступы увеличены ~на 10% высоты плашки (по запросу):
-  // на десктопе контент = название 24px (строка 36px);
-  // 19px было после двух +10% (74px), теперь −20%: 11.6 -> 59.2px;
+  // Вертикальные отступы: 19px после двух +10% (74px), потом −20% (11.6px),
+  // теперь ещё −30%: 8.12px (высота плашки ~53.2px);
   // margin-top: -2px — карточки подтянуты вверх (по запросу)
   margin: -2px 0 6px;
   border-radius: 10px;
-  padding: 11.6px 10px;
+  padding: 8.12px 10px;
   color: var(--item-color);
   background-color: var(--second-bg-color);
   font-weight: bold;
@@ -26,7 +25,8 @@
     margin: -2px 0 main.vwMax(5px);
     // вертикальные отступы подобраны под +10% высоты плашки
     // (контент — строка названия, 36px)
-    padding: main.vwMax(6.9px) main.vwMax(6px) main.vwMax(6.9px) main.vwMax(8px);
+    // вертикальный паддинг −30%: 6.9 -> 4.83px
+    padding: main.vwMax(4.83px) main.vwMax(6px) main.vwMax(4.83px) main.vwMax(8px);
     border-radius: main.vwMax(10px);
     gap: main.vwMax(6px);
   }
@@ -38,13 +38,33 @@
   overflow: hidden;
   text-overflow: ellipsis;
   @include typography.h3;
+}
 
-  // радиостанция в скобках (источник) — сильно бледнее названия станции:
-  // название прочитывается, источник едва различим (по просьбе пользователя)
-  .source {
-    color: var(--item-color);
-    opacity: 0.35;
+// радио-источник (SomaFM) — во второй строке после тегов, через точку;
+// цвет: бледный item-color (0.35 -> 0.42 -> 0.5 -> 0.7);
+// размер — как у тегов (11px), но +20%; не жирный (карточка наследует bold)
+.source {
+  flex: none;
+  font-size: 13.2px;
+  font-weight: 400;
+  color: var(--item-color);
+  opacity: 0.7;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+
+  @media #{main.$mob} {
+    font-size: main.vwMax(12px);
   }
+}
+
+// иконка земли после источника — декоративная, некликабельная
+// (кликабельная ссылка на сайт — только в плеере снизу);
+// размер −30% от текста строки (0.7em); чуть бледнее источника: 0.5
+.website {
+  margin-left: 4px;
+  font-size: 0.7em;
+  opacity: 0.5;
 }
 
 // метка "local" + крест удаления у локальных станций — справа, перед звездой
@@ -111,14 +131,15 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  // отступ от названия: 2 -> 1.6 (-20%) -> 1.28 (-20%) -> 0.9 (-30%)
-  margin-top: 0.9px;
+  // отступ от названия: 2 -> 1.6 -> 1.28 -> 0.9 -> 0.72 -> 0.65 (-10%)
+  margin-top: 0.65px;
   min-width: 0;
 }
 
-// подпись жанра: приглушённый позитивный зелёный, сжимается с многоточием
+// подпись жанра: приглушённый позитивный зелёный, сжимается с многоточием;
+// размер как у источника в скобках (11px + 20%)
 .sub {
-  font-size: 11px;
+  font-size: 13.2px;
   font-weight: 500;
   color: var(--positive-color);
   opacity: 0.75;
@@ -128,7 +149,7 @@
   min-width: 0;
 
   @media #{main.$mob} {
-    font-size: main.vwMax(10px);
+    font-size: main.vwMax(12px);
   }
 }
 

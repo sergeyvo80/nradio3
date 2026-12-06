@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faMagnifyingGlass, faXmark } from '@fortawesome/free-solid-svg-icons';
 
 import useLang from '@/hooks/useLang';
 
@@ -22,9 +22,23 @@ interface Props {
 }
 
 // попап фильтра по тегам: список чекбоксов с мультивыбором,
-// сверху — сколько выбрано, сброс и крестик закрытия
+// сверху — поиск по тегам, сколько выбрано, сброс и крестик закрытия.
+// Поиск — локальное состояние; при закрытии диалог сбрасывается
+// (компонент остаётся смонтированным — сбрасываем явно)
 const TagFilter = ({ open, options, selected, onToggle, onClear, onClose }: Props) => {
   const { t } = useLang();
+  const [query, setQuery] = useState('');
+
+  React.useEffect(() => {
+    if (!open) setQuery('');
+  }, [open]);
+
+  // поиск: подстрока без учёта регистра по имени тега
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return options;
+    return options.filter(({ tag }) => tag.toLowerCase().includes(q));
+  }, [options, query]);
 
   if (!open) return null;
 
@@ -41,8 +55,32 @@ const TagFilter = ({ open, options, selected, onToggle, onClear, onClose }: Prop
           <FontAwesomeIcon icon={faXmark} aria-hidden="true" />
         </button>
       </div>
+      <label className={styles.searchRow}>
+        <FontAwesomeIcon icon={faMagnifyingGlass} className={styles.searchIcon} aria-hidden="true" />
+        <input
+          type="text"
+          className={styles.search}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t('search')}
+          aria-label={t('search')}
+        />
+        {query && (
+          <button
+            type="button"
+            className={styles.searchClear}
+            onClick={() => setQuery('')}
+            aria-label={t('clear')}
+          >
+            <FontAwesomeIcon icon={faXmark} aria-hidden="true" />
+          </button>
+        )}
+      </label>
       <ul className={styles.list}>
-        {options.map(({ tag, count }) => (
+        {visible.length === 0 && (
+          <li className={styles.empty}>{t('nothingFound')}</li>
+        )}
+        {visible.map(({ tag, count }) => (
           <li key={tag}>
             <label className={styles.row}>
               <input
