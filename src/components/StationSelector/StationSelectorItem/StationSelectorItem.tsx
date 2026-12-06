@@ -26,7 +26,7 @@ interface Props {
   // станция реально воспроизводится — показываем эквалайзер
   isPlaying?: boolean;
   isLiked?: boolean;
-  // станция добавлена в каталог за последние 48 ч — бейдж «NEW»
+  // станция добавлена в каталог за последнюю неделю — бейдж «NEW»
   isNew?: boolean;
   labels: StationItemLabels;
   onLike?: (slug: string) => void;
@@ -75,7 +75,7 @@ const StationSelectorItem = memo(({
             {station.title.replace(/\s*\[[^\]]*\]\s*$/, '')}
             {stationSource !== 'local' && <span className={styles.source}>{' [' + stationSource + ']'}</span>}
           </h3>
-          {/* строка меты: бейдж «New» (моложе 48 ч) + жанр (tags[0]) —
+          {/* строка меты: бейдж «New» (моложе недели) + жанр (tags[0]) —
               теперь у ВСЕХ станций, не только у текущей */}
           <div className={styles.meta}>
             {isNew && <span className={styles.newBadge}>{labels.newBadge}</span>}

@@ -79,8 +79,11 @@
   flex: 1;
 }
 
-// подпись под названием в плеере: «128 kbps · SomaFM»
+// подпись под названием в плеере: «320 kbps» + бейдж «New» (моложе недели)
 .sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 12px;
   font-weight: 500;
   color: var(--positive-color);
@@ -93,6 +96,34 @@
     font-size: main.vwMax(10px);
     margin-top: main.vwMax(2px);
   }
+}
+
+// бейдж «New» в плеере — тот же вид, что в списке карточек:
+// зелёный positive, текст цвета фона; размер текста +50%: 10.125px
+// десктоп / 7.2px мобильный
+.newBadge {
+  flex: none;
+  background-color: var(--positive-color);
+  color: var(--bg-color);
+  font-size: 10.125px;
+  font-weight: 700;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+  padding: 1.5px 4.5px;
+  border-radius: 6px;
+
+  @media #{main.$mob} {
+    font-size: 7.2px;
+    letter-spacing: 0.6px;
+    padding: main.vwMax(1.2px) main.vwMax(3.5px);
+    border-radius: main.vwMax(6px);
+  }
+}
+
+// источник в скобках в названии плеера — сильно бледнее, как в списке
+.source {
+  color: var(--item-color);
+  opacity: 0.35;
 }
 
 .like {

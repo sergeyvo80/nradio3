@@ -5,6 +5,7 @@ import { faPlay, faPause, faSpinner, faStar } from '@fortawesome/free-solid-svg-
 import StationInterface from '@/types/StationInterface';
 import PlayerStateEnum from '@/types/PlayerStateEnum';
 import getStationSource from '@/utils/getStationSource';
+import { isStationNew } from '@/utils/newStations';
 import useLang from '@/hooks/useLang';
 import LiveEq from '../LiveEq/LiveEq';
 
@@ -53,11 +54,20 @@ const Station = memo(({
       </div>
 
       <div className={styles.txt}>
-        <h2 className={styles.title}>{station.title}</h2>
-        {/* подпись: битрейт · источник */}
+        {/* источник в скобках — блеклым, как в списке (span .source) */}
+        <h2 className={styles.title}>
+          {station.title.replace(/\s*\[[^\]]*\]\s*$/, '')}
+          {getStationSource(station) !== 'local' && (
+            <span className={styles.source}>{' [' + getStationSource(station) + ']'}</span>
+          )}
+        </h2>
+        {/* строка меты: бейдж «New» (моложе недели) + битрейт + теги
+            (все, через « · » — как раньше источник); источник из скобок
+            убран — он и так в названии */}
         <div className={styles.sub}>
-          {station.bitrate ? `${station.bitrate} kbps · ` : ''}
-          {getStationSource(station)}
+          {isStationNew(station) && <span className={styles.newBadge}>{t('newBadge')}</span>}
+          {station.bitrate ? `${station.bitrate} kbps` : ''}
+          {station.tags.length > 0 && ` · ${station.tags.join(' · ')}`}
         </div>
       </div>
 

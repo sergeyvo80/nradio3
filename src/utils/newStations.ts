@@ -1,8 +1,8 @@
 import StationInterface from '@/types/StationInterface';
 
-// «новые» станции: добавлены в каталог не позднее 48 часов назад
+// «новые» станции: добавлены в каталог не позднее недели назад
 // (по dateAdded; отсутствие/кривая дата — не новые)
-export const NEW_WINDOW_MS = 48 * 60 * 60 * 1000;
+export const NEW_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const isStationNew = (station: StationInterface, now = Date.now()): boolean => {
   const added = Date.parse(station.dateAdded || '');
