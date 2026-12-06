@@ -1,5 +1,19 @@
 @use "tailwindcss";
 
+// Габариты иконок FontAwesome — СТАТИЧЕСКИ (копия базового правила FA core):
+// react-fontawesome инжектит этот стиль в рантайме из JS-чанка, и если чанк
+// не догрузился (медленная сеть + service worker network-first) — svg без
+// width/height растягивается на всю строку (гигантский шеврон секции).
+// Специфичность выше preflight-а Tailwind (`svg { display: block }`).
+svg.svg-inline--fa {
+  box-sizing: content-box;
+  display: inline-block;
+  height: 1em;
+  overflow: visible;
+  vertical-align: -0.125em;
+  width: 1.25em;
+}
+
 :root {
   --font-size: 20px;
   // дефолт = тема forest: первый кадр до применения сохранённой темы должен

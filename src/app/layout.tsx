@@ -1,6 +1,7 @@
 import '@/styles/globals.scss';
 import { dehydrate } from '@tanstack/react-query';
 import React from 'react';
+import Script from 'next/script';
 
 import queryClient from '@/api/reactQueryClient';
 import getStations from '@/api/stations';
@@ -58,21 +59,38 @@ const RootLayout = async ({ children }: Readonly<{children: React.ReactNode}>) =
           на несовпадение атрибутов и в dev-индикаторе Next висит «1 Issue» */}
       <head>
         {/* до первой отрисовки: вернуть CSS-переменные сохранённой темы,
-            иначе на кадр видна дефолтная (см. theme/themeVars.ts) */}
-        <script dangerouslySetInnerHTML={{__html: THEME_BOOTSTRAP_SCRIPT}} />
+            иначе на кадр видна дефолтная (см. theme/themeVars.ts).
+            next/script beforeInteractive: Next сам вшивает скрипт в SSR-<head>
+            в обход клиентского дерева React — иначе в dev сыплется ошибка
+            «script tag while rendering React component» (клиентский рендер
+            скрипты не исполняет) */}
+        <Script
+          id="theme-bootstrap"
+          strategy="beforeInteractive"
+        >
+          {THEME_BOOTSTRAP_SCRIPT}
+        </Script>
         {process.env.NEXT_PUBLIC_GTM_ID && (
           <>
             {/*<!-- Global Site Tag (gtag.js) - Google Analytics -->*/}
-            <script async src={`https://www.googletagmanager.com/gtag/js?id=${process.env.NEXT_PUBLIC_GTM_ID}`}></script>
-            <script dangerouslySetInnerHTML={{__html: `
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
+            <Script
+              id="gtm"
+              strategy="afterInteractive"
+              src={`https://www.googletagmanager.com/gtag/js?id=${process.env.NEXT_PUBLIC_GTM_ID}`}
+            />
+            <Script
+              id="gtm-config"
+              strategy="afterInteractive"
+              dangerouslySetInnerHTML={{__html: `
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                gtag('js', new Date());
 
-              gtag('config', '${process.env.NEXT_PUBLIC_GTM_ID}', {
-                  page_path: window.location.pathname,
-              });
-            `}} />
+                gtag('config', '${process.env.NEXT_PUBLIC_GTM_ID}', {
+                    page_path: window.location.pathname,
+                });
+              `}}
+            />
           </>
         )}
       </head>
