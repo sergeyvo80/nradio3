@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { META_DESCRIPTION, META_TITLE } from '@/constants/meta';
+import { getDisplayTitle } from '@/utils/getStationSource';
 import findStationBySlug from '@/utils/findStationBySlug';
 import NRadioContainer from '@/containers/NRadioContainer';
 
@@ -14,7 +15,7 @@ export const generateMetadata = (): Metadata => {
   const stationItem = findStationBySlug();
 
   // og:title / twitter:title — как и <title>: станция + бренд
-  const title = `${stationItem.title} — ${META_TITLE}`;
+  const title = `${getDisplayTitle(stationItem)} — ${META_TITLE}`;
 
   return {
     title,

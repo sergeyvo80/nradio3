@@ -120,8 +120,8 @@
   }
 }
 
-// радио-источник в плеере — ВТОРАЯ строка (как в списке): бледный,
-// не жирный, 13.2px / vwMax(12px); иконка сайта рядом
+// радио-источник в плеере — НИЖНЯЯ строка, целиком ССЫЛКА <a> на сайт
+// станции (новое окно): бледная, не жирная, 13.2px / vwMax(12px)
 .source {
   color: var(--item-color);
   opacity: 0.7;
@@ -132,29 +132,32 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--current-color);
+    opacity: 1;
+  }
+
+  &:hover .website {
+    color: var(--current-color);
+    opacity: 1;
+  }
 
   @media #{main.$mob} {
     font-size: main.vwMax(12px);
   }
 }
 
-// иконка земли после источника — сайт станции в новом окне;
-// как в списке: 0.7em от строки, бледнее источника (0.5), по наведению — акцент
+// иконка земли ПЕРЕД названием радио — как в списке;
+// размер = строке (1em — как у тегов); бледнее источника (0.5),
+// по наведению ссылки — акцент
 .website {
-  background: none;
-  border: 0;
-  padding: 0;
-  margin-left: 4px;
-  font-size: 0.7em;
+  margin-right: 4px;
+  font-size: 1em;
   color: inherit;
-  cursor: pointer;
-  vertical-align: baseline;
   opacity: 0.5;
-
-  &:hover {
-    color: var(--current-color);
-    opacity: 1;
-  }
 }
 
 .like {

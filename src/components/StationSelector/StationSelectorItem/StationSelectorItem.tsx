@@ -82,10 +82,11 @@ const StationSelectorItem = memo(({
             {station.tags[0] && <span className={styles.sub}>{station.tags[0]}</span>}
             {stationSource !== 'local' && (
               <span className={styles.source}>
-                {station.tags[0] ? '· ' : ''}{stationSource}
-                {/* иконка земли — декоративная (в списке некликабельная;
-                    кликабельная ссылка — только в плеере снизу) */}
+                {/* иконка земли СПЕРЕДИ названия радио — вместо
+                    разделительной точки; декоративная (кликабельная
+                    ссылка — только в плеере снизу) */}
                 <FontAwesomeIcon icon={faEarthAmericas} className={styles.website} aria-hidden="true" />
+                {stationSource}
               </span>
             )}
           </div>

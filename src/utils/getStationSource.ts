@@ -7,4 +7,12 @@ const getStationSource = (station: StationInterface): string => {
   return match ? match[1] : 'local';
 };
 
+// название станции для тайтла/мета: «Groove Salad · SomaFM» — через точку,
+// как в списке, без квадратных скобок; у станций без источника — голое имя
+export const getDisplayTitle = (station: StationInterface): string => {
+  const name = station.title.replace(/\s*\[[^\]]*\]\s*$/, '');
+  const source = getStationSource(station);
+  return source === 'local' ? name : `${name} · ${source}`;
+};
+
 export default getStationSource;

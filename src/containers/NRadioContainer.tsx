@@ -10,6 +10,7 @@ import useStations from '@/hooks/useStations';
 import stationDataRaw from '@/data/station.json';
 import NewStationInterface from '@/types/NewStationInterface';
 import { META_TITLE } from '@/constants/meta';
+import { getDisplayTitle } from '@/utils/getStationSource';
 import { initTheme } from '@/theme/theme';
 import { hideSplash } from '@/api/splash';
 import { recordPlay } from '@/api/playStats';
@@ -354,7 +355,7 @@ const NRadioContainer = ({ slug }: Props) => {
   // Next при hydration переписывает <title> своим RSC-метадата (для офлайн-shell
   // отдающей SSR «дефолтную» станцию), поэтому повторяем через 100 мс
   useEffect(() => {
-    const title = `${station.title} — ${META_TITLE}`;
+    const title = `${getDisplayTitle(station)} — ${META_TITLE}`;
     document.title = title;
     const retry = window.setTimeout(() => {
       if (document.title !== title) {

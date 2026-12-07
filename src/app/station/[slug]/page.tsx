@@ -3,6 +3,7 @@ import React from 'react';
 import stationData from '@/data/station.json';
 import stationsData from '@/data/stations.json';
 import { META_DESCRIPTION, META_TITLE } from '@/constants/meta';
+import { getDisplayTitle } from '@/utils/getStationSource';
 import findStationBySlug from '@/utils/findStationBySlug';
 import StationInterface from '@/types/StationInterface';
 import NRadioContainer from '@/containers/NRadioContainer';
@@ -34,7 +35,7 @@ export const generateMetadata = async ({ params }: PageProps): Promise<Metadata>
   const station = findStationBySlug(slug);
 
   // og:title / twitter:title — как и <title>: станция + бренд
-  const title = `${station.title} — ${META_TITLE}`;
+  const title = `${getDisplayTitle(station)} — ${META_TITLE}`;
 
   return {
     title,

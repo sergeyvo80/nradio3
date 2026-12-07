@@ -65,21 +65,19 @@ const Station = memo(({
           {station.bitrate ? `${station.bitrate} kbps` : ''}
           {station.tags.length > 0 && ` · ${station.tags.join(' · ')}`}
         </div>
-        {/* название радио с иконкой сайта — НИЖНЯЯ строка */}
+        {/* название радио с иконкой — НИЖНЯЯ строка, целиком кликабельно:
+            сайт станции в новом окне (иконка ПЕРЕД названием, как в списке) */}
         {getStationSource(station) !== 'local' && (
-          <div className={styles.source}>
+          <a
+            href={station.website}
+            target="_blank"
+            rel="noreferrer"
+            className={styles.source}
+            aria-label={station.website}
+          >
+            <FontAwesomeIcon icon={faEarthAmericas} className={styles.website} aria-hidden="true" />
             {getStationSource(station)}
-            <a
-              href={station.website}
-              target="_blank"
-              rel="noreferrer"
-              className={styles.website}
-              aria-label={station.website}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <FontAwesomeIcon icon={faEarthAmericas} aria-hidden="true" />
-            </a>
-          </div>
+          </a>
         )}
       </div>
 
