@@ -32,7 +32,17 @@
   }
 }
 
+// название станции + индикатор плей/стоп в одной строке
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 .title {
+  flex: 0 1 auto;
+  min-width: 0;
   margin: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -134,6 +144,27 @@
   // отступ от названия: 2 -> 1.6 -> 1.28 -> 0.9 -> 0.72 -> 0.65 (-10%)
   margin-top: 0.65px;
   min-width: 0;
+}
+
+// эквалайзер/кнопка play РЯДОМ с названием станции (в той же строке):
+// переключатель плей/стоп. Высота = высоте шрифта мета-строки (как у тегов)
+.eqToggle {
+  flex: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin-left: 4px;
+  // высота = высоте шрифта строки (как у тегов)
+  font-size: 13.2px;
+  color: var(--current-color);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  line-height: 1;
+
+  @media #{main.$mob} {
+    font-size: main.vwMax(12px);
+  }
 }
 
 // подпись жанра: приглушённый позитивный зелёный, сжимается с многоточием;

@@ -75,8 +75,11 @@ const NRadio = ({
         slug={station.slug}
         // эквалайзер в списке — только у реально играющей станции
         playingSlug={playerState === PlayerStateEnum.Playing ? station.slug : undefined}
+        playerState={playerState}
         onLike={onLike}
         onSelect={onSelect}
+        onPlay={onPlay}
+        onPause={onPause}
         onDeleteStation={onDeleteStation}
       />
       <Station

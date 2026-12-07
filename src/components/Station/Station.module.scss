@@ -98,6 +98,26 @@
   }
 }
 
+// эквалайзер/кнопка play РЯДОМ с названием станции (в той же строке):
+// переключатель плей/стоп. Высота = высоте шрифта мета-строки (как у тегов)
+.eqToggle {
+  flex: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin-left: 4px;
+  font-size: 13.2px;
+  color: var(--current-color);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  line-height: 1;
+
+  @media #{main.$mob} {
+    font-size: main.vwMax(12px);
+  }
+}
+
 // бейдж «New» в плеере — тот же вид, что в списке карточек:
 // зелёный positive, текст цвета фона; размер текста +50%: 10.125px
 // десктоп / 7.2px мобильный
@@ -186,11 +206,20 @@
   gap: 14px;
 }
 
+// название станции + индикатор плей/стоп в одной строке
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 // название станции — ПЕРВАЯ строка плеера, шрифт как в списке карточек
 // (typography.h3: 24px / vwMax(18px), жирный, --link-color)
 .title {
-  margin: 0;
+  flex: 0 1 auto;
   min-width: 0;
+  margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

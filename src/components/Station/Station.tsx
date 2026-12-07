@@ -54,10 +54,24 @@ const Station = memo(({
       </div>
 
       <div className={styles.txt}>
-        {/* название станции — первой строкой, шрифт как в списке (h3) */}
-        <h2 className={styles.title}>
-          {station.title.replace(/\s*\[[^\]]*\]\s*$/, '')}
-        </h2>
+        {/* название станции + индикатор в ОДНОЙ строке: играет —
+            эквалайзер (клик останавливает поток), не играет — пустота
+            (запуск — только круглой кнопкой play слева) */}
+        <div className={styles.titleRow}>
+          <h2 className={styles.title}>
+            {station.title.replace(/\s*\[[^\]]*\]\s*$/, '')}
+          </h2>
+          {playing && (
+            <button
+              type="button"
+              className={styles.eqToggle}
+              onClick={onPause}
+              aria-label={t('pause')}
+            >
+              <LiveEq variant="player" />
+            </button>
+          )}
+        </div>
         {/* строка меты: бейдж «New» (моложе недели) + битрейт + теги —
             шрифты как в списке (13.2px / vwMax(12px)) */}
         <div className={styles.sub}>
@@ -82,9 +96,6 @@ const Station = memo(({
       </div>
 
       <div className={styles.actions}>
-        {/* живой эквалайзер — пока станция реально воспроизводится;
-            модификация player: высота = высоте звезды справа (22px) */}
-        {playing && <LiveEq variant="player" />}
         <button
           type="button"
           className={`iconButton ${styles.likeButton}`}

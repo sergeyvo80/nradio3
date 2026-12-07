@@ -1,10 +1,11 @@
 import React from 'react';
 import Link from 'next/link';
-import { faEarthAmericas, faRemove, faStar } from '@fortawesome/free-solid-svg-icons';
+import { faEarthAmericas, faPlay, faRemove, faSpinner, faStar } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { memo, useCallback } from 'react';
 
 import StationInterface from '@/types/StationInterface';
+import PlayerStateEnum from '@/types/PlayerStateEnum';
 import getStationSource from '@/utils/getStationSource';
 
 import LiveEq from '../../LiveEq/LiveEq';
@@ -18,6 +19,8 @@ export interface StationItemLabels {
   unlike: string;
   deleteStation: string;
   newBadge: string;
+  play: string;
+  pause: string;
 }
 
 interface Props {
@@ -25,12 +28,16 @@ interface Props {
   isCurrent?: boolean;
   // станция реально воспроизводится — показываем эквалайзер
   isPlaying?: boolean;
+  // состояние плеера текущей станции: загрузка — лоадер вместо кнопки
+  playerState?: PlayerStateEnum;
   isLiked?: boolean;
   // станция добавлена в каталог за последнюю неделю — бейдж «NEW»
   isNew?: boolean;
   labels: StationItemLabels;
   onLike?: (slug: string) => void;
   onSelect?: (slug: string) => void;
+  onPlay?: (slug: string) => void;
+  onPause?: (slug: string) => void;
   onDeleteStation: (slug: string) => void;
 }
 
@@ -38,11 +45,14 @@ const StationSelectorItem = memo(({
   station,
   isCurrent,
   isPlaying,
+  playerState,
   isLiked,
   isNew,
   labels,
   onLike,
   onSelect,
+  onPlay,
+  onPause,
   onDeleteStation,
 }: Props): React.ReactNode => {
 
@@ -71,9 +81,37 @@ const StationSelectorItem = memo(({
     >
       <Link href={`?station=${station.slug}`} className={`${styles.link} stationSelectorLink`} onClick={onSelectHandler}>
         <div className={styles.txt}>
-          <h3 className={styles.title}>
-            {station.title.replace(/\s*\[[^\]]*\]\s*$/, '')}
-          </h3>
+          {/* название + индикатор плей/стоп в ОДНОЙ строке с названием */}
+          <div className={styles.titleRow}>
+            <h3 className={styles.title}>
+              {station.title.replace(/\s*\[[^\]]*\]\s*$/, '')}
+            </h3>
+            {/* эквалайзер ПОСЛЕ названия, в той же строке — переключатель
+                плей/стоп: играет — клик останавливает поток; загрузка —
+                лоадер; остановлена — значок play. Только у текущей станции.
+                stopPropagation: клик не должен выбирать станцию заново */}
+            {isCurrent && (
+              <button
+                type="button"
+                className={styles.eqToggle}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  if (playerState === PlayerStateEnum.Play) return;
+                  isPlaying ? onPause?.(station.slug) : onPlay?.(station.slug);
+                }}
+                aria-label={isPlaying ? labels.pause : labels.play}
+              >
+                {isPlaying ? (
+                  <LiveEq variant="list" />
+                ) : playerState === PlayerStateEnum.Play ? (
+                  <FontAwesomeIcon icon={faSpinner} pulse aria-hidden="true" />
+                ) : (
+                  <FontAwesomeIcon icon={faPlay} aria-hidden="true" />
+                )}
+              </button>
+            )}
+          </div>
           {/* строка меты: бейдж «New» (моложе недели) + жанр (tags[0]) +
               радио-источник через точку (как теги), без скобок; у станций
               без скобок (локальные) источника нет */}
@@ -92,9 +130,6 @@ const StationSelectorItem = memo(({
           </div>
         </div>
       </Link>
-      {/* эквалайзер «играет» — только пока станция реально воспроизводится;
-          модификация list: высота = высоте звезды справа (27px) */}
-      {isCurrent && isPlaying && <LiveEq variant="list" />}
       {station.isLocal && (
         <div className={styles.local}>
           local

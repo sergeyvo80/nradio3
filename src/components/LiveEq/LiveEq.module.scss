@@ -21,31 +21,31 @@
     &:nth-child(4) { height: 100%; }
   }
 
-  // модификация player: плеер снизу, высота = высоте звезды (22px,
-  // моб. vwMax(18px)), полоски 5.4px
+  // модификация player: нижняя часть, высота = высоте строки шрифта
+  // (13.2px, моб. vwMax(12px)), полоски 3.5px
   &.player {
-    height: 22px;
-    gap: 3.6px;
+    height: 13.2px;
+    gap: 2.5px;
 
-    span { width: 5.4px; }
+    span { width: 3.5px; }
 
     @media #{main.$mob} {
-      height: main.vwMax(18px);
-      gap: main.vwMax(3.6px);
+      height: main.vwMax(12px);
+      gap: main.vwMax(2.5px);
     }
   }
 
-  // модификация list: карточка в списке — на 20% меньше
-  // (высота 27 -> 21.6px, полоски 5.4 -> 4.3px, зазор 3.6 -> 2.9px)
+  // модификация list: строка меты карточки, высота = высоте шрифта
+  // (13.2px, моб. vwMax(12px)), полоски 3.5px
   &.list {
-    height: 21.6px;
-    gap: 2.9px;
+    height: 13.2px;
+    gap: 2.5px;
 
-    span { width: 4.3px; }
+    span { width: 3.5px; }
 
     @media #{main.$mob} {
-      height: main.vwMax(12.8px);
-      gap: main.vwMax(2.9px);
+      height: main.vwMax(12px);
+      gap: main.vwMax(2.5px);
     }
   }
 }

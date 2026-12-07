@@ -3,6 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowDownAZ, faChevronDown, faFilter, faTags } from '@fortawesome/free-solid-svg-icons';
 
 import StationInterface from '@/types/StationInterface';
+import PlayerStateEnum from '@/types/PlayerStateEnum';
 import useLang from '@/hooks/useLang';
 import { getLocalStorage, setLocalStorage } from '@/api/localStorage';
 import { collectTagOptions, filterByTags, sortStations } from '@/utils/stationList';
@@ -19,8 +20,11 @@ interface Props {
   slug: string;
   // slug станции, которая реально воспроизводится (для эквалайзера в списке)
   playingSlug?: string;
+  playerState?: PlayerStateEnum;
   onLike?: (slug: string) => void;
   onSelect?: (slug: string) => void;
+  onPlay: () => void;
+  onPause: () => void;
   onDeleteStation: (slug: string) => void;
 }
 
@@ -33,9 +37,12 @@ const renderGroup = (
   stations: StationInterface[],
   slug: string,
   playingSlug: Props['playingSlug'],
+  playerState: Props['playerState'],
   labels: StationItemLabels,
   onLike: Props['onLike'],
   onSelect: Props['onSelect'],
+  onPlay: Props['onPlay'],
+  onPause: Props['onPause'],
   onDeleteStation: Props['onDeleteStation'],
   section?: string,
   controls?: React.ReactNode,
@@ -96,12 +103,15 @@ const renderGroup = (
             station={station}
             key={station.slug}
             isCurrent={station.slug === slug}
+            playerState={playerState}
             isPlaying={playingSlug === station.slug}
             isLiked={station.isLiked || false}
             isNew={isStationNew(station)}
             labels={labels}
             onLike={onLike}
             onSelect={onSelect}
+            onPlay={onPlay}
+            onPause={onPause}
             onDeleteStation={onDeleteStation}
           />
         ))
@@ -118,8 +128,11 @@ const StationSelectorList = ({
   stations,
   slug,
   playingSlug,
+  playerState,
   onLike,
   onSelect,
+  onPlay,
+  onPause,
   onDeleteStation,
 }: Props) => {
   const liked = stations.filter((station) => station.isLiked);
@@ -191,6 +204,8 @@ const StationSelectorList = ({
     unlike: t('unlike'),
     deleteStation: t('deleteStation'),
     newBadge: t('newBadge'),
+    play: t('play'),
+    pause: t('pause'),
   }), [t]);
 
   const sortOptions = useMemo(() => [
@@ -294,9 +309,12 @@ const StationSelectorList = ({
           likedShown,
           slug,
           playingSlug,
+          playerState,
           labels,
           onLike,
           onSelect,
+          onPlay,
+          onPause,
           onDeleteStation,
           liked.length > 0 ? t('favorites') : undefined,
           liked.length > 0 ? favControls : undefined,
@@ -311,9 +329,12 @@ const StationSelectorList = ({
           shown,
           slug,
           playingSlug,
+          playerState,
           labels,
           onLike,
           onSelect,
+          onPlay,
+          onPause,
           onDeleteStation,
           t('all'),
           allControls,
