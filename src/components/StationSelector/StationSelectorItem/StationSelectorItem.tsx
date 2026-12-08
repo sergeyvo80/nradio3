@@ -111,12 +111,13 @@ const StationSelectorItem = memo(({
                 )}
               </button>
             )}
+            {/* бейдж «Новая» — после названия и эквалайзера */}
+            {isNew && <span className={styles.newBadge}>{labels.newBadge}</span>}
           </div>
           {/* строка меты: бейдж «New» (моложе недели) + жанр (tags[0]) +
               радио-источник через точку (как теги), без скобок; у станций
               без скобок (локальные) источника нет */}
           <div className={styles.meta}>
-            {isNew && <span className={styles.newBadge}>{labels.newBadge}</span>}
             {station.tags[0] && <span className={styles.sub}>{station.tags[0]}</span>}
             {stationSource !== 'local' && (
               <span className={styles.source}>

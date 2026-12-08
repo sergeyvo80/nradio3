@@ -26,7 +26,7 @@
     // вертикальные отступы подобраны под +10% высоты плашки
     // (контент — строка названия, 36px)
     // вертикальный паддинг −30%: 6.9 -> 4.83px
-    padding: main.vwMax(4.83px) main.vwMax(6px) main.vwMax(4.83px) main.vwMax(8px);
+    padding: main.vwMax(4px) main.vwMax(6px) main.vwMax(4px) main.vwMax(8px);
     border-radius: main.vwMax(10px);
     gap: main.vwMax(6px);
   }
@@ -79,23 +79,28 @@
 
 // метка "local" + крест удаления у локальных станций — справа, перед звездой
 // бейдж «Новая»: свежие станции (dateAdded ≤ недели); зелёный positive,
-// текст цвета фона — в одну строку с жанром (.meta)
-// Размер текста +50%: 10.125px десктоп / 7.2px мобильный (как в плеере)
+// текст цвета фона — в строке названия, после эквалайзера;
+// отступ слева удвоен (6 -> 12px)
+// Размер текста: КАПС выше строчных при равном кегле, поэтому шрифт
+// бейджа меньше тега (10px / vwMax(9px)) — визуально одинаковая высота
 .newBadge {
   flex: none;
+  // отступ от эквалайзера: 12 -> 8.4px (-30%)
+  margin-left: 8.4px;
   background-color: var(--positive-color);
   color: var(--bg-color);
-  font-size: 10.125px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.75px;
   text-transform: uppercase;
-  padding: 1.5px 4.5px;
+  // вертикальный паддинг -30% (2 -> 1.4px)
+  padding: 1.4px 5px;
   border-radius: 6px;
 
   @media #{main.$mob} {
-    font-size: 7.2px;
+    font-size: main.vwMax(9px);
     letter-spacing: 0.6px;
-    padding: main.vwMax(1.2px) main.vwMax(3.5px);
+    padding: main.vwMax(0.84px) main.vwMax(3px);
     border-radius: main.vwMax(6px);
   }
 }
@@ -142,7 +147,7 @@
   align-items: center;
   gap: 6px;
   // отступ от названия: 2 -> 1.6 -> 1.28 -> 0.9 -> 0.72 -> 0.65 (-10%)
-  margin-top: 0.65px;
+  margin-top: -4px;
   min-width: 0;
 }
 

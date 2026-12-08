@@ -56,7 +56,8 @@ const Station = memo(({
       <div className={styles.txt}>
         {/* название станции + индикатор в ОДНОЙ строке: играет —
             эквалайзер (клик останавливает поток), не играет — пустота
-            (запуск — только круглой кнопкой play слева) */}
+            (запуск — только круглой кнопкой play слева); бейдж «Новая» —
+            после названия и эквалайзера */}
         <div className={styles.titleRow}>
           <h2 className={styles.title}>
             {station.title.replace(/\s*\[[^\]]*\]\s*$/, '')}
@@ -71,28 +72,27 @@ const Station = memo(({
               <LiveEq variant="player" />
             </button>
           )}
-        </div>
-        {/* строка меты: бейдж «New» (моложе недели) + битрейт + теги —
-            шрифты как в списке (13.2px / vwMax(12px)) */}
-        <div className={styles.sub}>
           {isStationNew(station) && <span className={styles.newBadge}>{t('newBadge')}</span>}
+        </div>
+        {/* строка меты: битрейт + теги + название радио с иконкой —
+            всё в одной строке (как в списке); радио — целиком ссылка
+            на сайт станции, новое окно */}
+        <div className={styles.sub}>
           {station.bitrate ? `${station.bitrate} kbps` : ''}
           {station.tags.length > 0 && ` · ${station.tags.join(' · ')}`}
+          {getStationSource(station) !== 'local' && (
+            <a
+              href={station.website}
+              target="_blank"
+              rel="noreferrer"
+              className={styles.source}
+              aria-label={station.website}
+            >
+              <FontAwesomeIcon icon={faEarthAmericas} className={styles.website} aria-hidden="true" />
+              {getStationSource(station)}
+            </a>
+          )}
         </div>
-        {/* название радио с иконкой — НИЖНЯЯ строка, целиком кликабельно:
-            сайт станции в новом окне (иконка ПЕРЕД названием, как в списке) */}
-        {getStationSource(station) !== 'local' && (
-          <a
-            href={station.website}
-            target="_blank"
-            rel="noreferrer"
-            className={styles.source}
-            aria-label={station.website}
-          >
-            <FontAwesomeIcon icon={faEarthAmericas} className={styles.website} aria-hidden="true" />
-            {getStationSource(station)}
-          </a>
-        )}
       </div>
 
       <div className={styles.actions}>

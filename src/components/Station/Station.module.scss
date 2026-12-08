@@ -123,9 +123,11 @@
 // десктоп / 7.2px мобильный
 .newBadge {
   flex: none;
+  // отступ от эквалайзера: 12 -> 8.4px (-30%)
+  margin-left: 8.4px;
   background-color: var(--positive-color);
   color: var(--bg-color);
-  font-size: 10.125px;
+  font-size: 13.2px;
   font-weight: 700;
   letter-spacing: 0.75px;
   text-transform: uppercase;
@@ -133,25 +135,23 @@
   border-radius: 6px;
 
   @media #{main.$mob} {
-    font-size: 7.2px;
+    font-size: main.vwMax(9px);
     letter-spacing: 0.6px;
-    padding: main.vwMax(1.2px) main.vwMax(3.5px);
+    padding: main.vwMax(0.84px) main.vwMax(3px);
     border-radius: main.vwMax(6px);
   }
 }
 
-// радио-источник в плеере — НИЖНЯЯ строка, целиком ССЫЛКА <a> на сайт
-// станции (новое окно): бледная, не жирная, 13.2px / vwMax(12px)
+// радио-источник в плеере — в строке меты после тегов (как в списке),
+// целиком ссылка <a> на сайт станции: бледная, не жирная,
+// 13.2px / vwMax(12px)
 .source {
+  flex: none;
   color: var(--item-color);
   opacity: 0.7;
   font-weight: 400;
   font-size: 13.2px;
-  // как отступ названия от меты в списке
-  margin-top: 0.65px;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   text-decoration: none;
   cursor: pointer;
 
@@ -170,12 +170,11 @@
   }
 }
 
-// иконка земли ПЕРЕД названием радио — как в списке;
-// размер = строке (1em — как у тегов); бледнее источника (0.5),
-// по наведению ссылки — акцент
+// иконка земли ПЕРЕД названием радио — как в списке (0.7em от строки);
+// бледнее источника (0.5), по наведению ссылки — акцент
 .website {
   margin-right: 4px;
-  font-size: 1em;
+  font-size: 0.7em;
   color: inherit;
   opacity: 0.5;
 }
