@@ -293,15 +293,27 @@ const NRadioContainer = ({ slug }: Props) => {
     return () => window.clearTimeout(timer);
   }, []);
 
-  // уход со страницы/размонтирование: сбрасываем накопленное playTimeMin
+  // уход со страницы/размонтирование: сбрасываем накопленное playTimeMin.
+  // Телефонный PWA в фоне: beforeunload может не сработать — flush по
+  // visibilitychange (скрыли), а при возврате таймер заводится заново,
+  // если звук всё ещё играет
   useEffect(() => {
     const flush = () => stopPlayTimer();
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        flush();
+      } else if (playerState === PlayerStateEnum.Playing) {
+        startPlayTimer(station.slug);
+      }
+    };
     window.addEventListener('beforeunload', flush);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       window.removeEventListener('beforeunload', flush);
+      document.removeEventListener('visibilitychange', onVisibility);
       stopPlayTimer();
     };
-  }, []);
+  }, [playerState, station]);
 
   // запуск: URL имеет приоритет (глубокая ссылка), затем восстановление последней
   // воспроизводимой станции из localStorage — она же отражается в адресе.

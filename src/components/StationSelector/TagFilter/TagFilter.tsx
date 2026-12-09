@@ -81,19 +81,23 @@ const TagFilter = ({ open, options, selected, onToggle, onClear, onClose, woFavo
         )}
       </label>
       {/* пункт «w/o favorites»: СВЕРХУ тегов, отмечен по умолчанию;
-          «Сбросить» его не трогает — он вне выбранных тегов */}
+          «Сбросить» его не трогает — он вне выбранных тегов.
+          Разделитель — только вместе с пунктом (в диалоге favorites
+          без него линия не нужна) */}
       {woFavorites !== undefined && (
-        <label className={styles.row}>
-          <input
-            type="checkbox"
-            className={styles.box}
-            checked={woFavorites}
-            onChange={onToggleWoFavorites}
-          />
-          <span className={styles.name}>{t('withoutFavorites')}</span>
-        </label>
+        <>
+          <label className={styles.row}>
+            <input
+              type="checkbox"
+              className={styles.box}
+              checked={woFavorites}
+              onChange={onToggleWoFavorites}
+            />
+            <span className={styles.name}>{t('withoutFavorites')}</span>
+          </label>
+          <div className={styles.tagsDivider} />
+        </>
       )}
-      <div className={styles.tagsDivider} />
       <ul className={styles.list}>
         {visible.length === 0 && (
           <li className={styles.empty}>{t('nothingFound')}</li>

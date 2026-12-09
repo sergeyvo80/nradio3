@@ -142,11 +142,19 @@ const StationSelectorList = ({
   // сортировки: у каждого списка своя; favorites по умолчанию —
   // «недавно добавленные» (по времени лайка); в «Все станции» есть ещё
   // режим тегов (кнопка A-Z тогглит его) и режим default (исходный порядок).
-  // Выбранные режимы живут в localStorage('listSort') — переживают перезагрузку
+  // Выбранные режимы живут в localStorage('listSort') — переживают
+  // перезагрузку; из хранилища принимаются только валидные режимы меню
   const SORT_KEY = 'listSort';
-  const readSorts = (): { fav: SortMode; all: SortMode } =>
-    getLocalStorage<{ fav: SortMode; all: SortMode }>(SORT_KEY, { fav: 'lastAdded', all: 'default' })
-      || { fav: 'lastAdded', all: 'default' };
+  const FAV_MODES: SortMode[] = ['lastAdded', 'last', 'most', 'alpha'];
+  const ALL_MODES: SortMode[] = ['default', 'tags', 'last', 'most', 'alpha'];
+  const readSorts = (): { fav: SortMode; all: SortMode } => {
+    const stored = getLocalStorage<{ fav: SortMode; all: SortMode }>(SORT_KEY, { fav: 'lastAdded', all: 'default' })
+      || { fav: 'lastAdded' as SortMode, all: 'default' as SortMode };
+    return {
+      fav: FAV_MODES.includes(stored.fav) ? stored.fav : 'lastAdded',
+      all: ALL_MODES.includes(stored.all) ? stored.all : 'default',
+    };
+  };
   const [favSort, setFavSort] = useState<SortMode>(() => readSorts().fav);
   const [allSort, setAllSort] = useState<SortMode>(() => readSorts().all);
   const applySort = useCallback((group: 'fav' | 'all', mode: SortMode) => {

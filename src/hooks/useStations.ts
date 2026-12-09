@@ -70,7 +70,16 @@ const useStations = (): UseStationsResult => {
       );
 
       const mergedStations: StationInterface[] = sortLikedFirst([
-        ...localOnlyStations,
+        ...localOnlyStations.map((station: StationInterface) => {
+          // статистика нужна и локальным станциям (сортировки, счётчики)
+          const localStat = getPlayStats()[station.slug];
+          return {
+            ...station,
+            playCount: localStat?.playCount || 0,
+            playTimeMin: localStat?.playTimeMin || 0,
+            lastAdded: localStat?.lastAdded,
+          };
+        }),
         ...stations.map((station: StationInterface) => {
           // рантайм-статистика на каждой станции: запуски, минуты
           // проигрывания, время добавления в favorites
