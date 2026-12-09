@@ -118,7 +118,8 @@ const StationSelectorItem = memo(({
               радио-источник через точку (как теги), без скобок; у станций
               без скобок (локальные) источника нет */}
           <div className={styles.meta}>
-            {station.tags[0] && <span className={styles.sub}>{station.tags[0]}</span>}
+            {/* все теги станции через « · » (как в плеере) */}
+            {station.tags.length > 0 && <span className={styles.sub}>{station.tags.join(' · ')}</span>}
             {stationSource !== 'local' && (
               <span className={styles.source}>
                 {/* иконка земли СПЕРЕДИ названия радио — вместо

@@ -4,7 +4,7 @@
 .StationSelectorItem {
   // лёгкая карточка: только фон, без рамки и свечения —
   // поверхность отделяется воздухом (см. макет design-mockup).
-  // Вертикальные отступы: 19px после двух +10% (74px), потом −20% (11.6px),
+  // Вертикальные отступы: 19px после двух +10% (74px), потом −20% (11.6px),а
   // теперь ещё −30%: 8.12px (высота плашки ~53.2px);
   // margin-top: -2px — карточки подтянуты вверх (по запросу)
   margin: -2px 0 6px;
@@ -178,7 +178,7 @@
   font-size: 13.2px;
   font-weight: 500;
   color: var(--positive-color);
-  opacity: 0.75;
+  opacity: 0.9;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
