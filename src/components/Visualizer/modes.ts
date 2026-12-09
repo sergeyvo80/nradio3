@@ -28,11 +28,11 @@ export type ModeRenderer = (
   spectrum: Spectrum,
 ) => void;
 
-// порядок режимов визуализатора: клики циклически идут по списку; для КАЖДОГО
-// режима сначала монохромная версия, затем цветная (10 шагов).
-// Компактная панель в шапке рисует текущий шаг; при выходе из фуллскрина
-// шаг сбрасывается на wave/mono (фирменная синусоида)
-export const MODES = ['bars', 'wave', 'aurora', 'ridges', 'pulse'] as const;
+// порядок режимов визуализатора: клики циклически идут по списку.
+// Все режимы цветные; для wave дополнительно вернули монохромную волну
+// (фирменная синусоида компактной панели — она дефолт и сброс после
+// выхода из фуллскрина)
+export const MODES = ['bars', 'wave', 'aurora', 'ridges', 'pulse', 'orbs', 'vu'] as const;
 export type Mode = (typeof MODES)[number];
 
 export interface Step {
@@ -40,8 +40,17 @@ export interface Step {
   colorful: boolean;
 }
 
-export const STEPS: Step[] = MODES.flatMap((m) => [{ mode: m, colorful: false }, { mode: m, colorful: true }]);
+export const STEPS: Step[] = [
+  { mode: 'bars', colorful: true },
+  { mode: 'wave', colorful: false },
+  { mode: 'wave', colorful: true },
+  ...MODES.filter((m) => m !== 'bars' && m !== 'wave').map((m) => ({ mode: m, colorful: true })),
+];
+
+// монохромная волна — дефолт компактной панели
 export const WAVE_MONO_STEP = STEPS.findIndex((s) => s.mode === 'wave' && !s.colorful);
+// цветная волна — следующий шаг цикла
+export const WAVE_STEP = STEPS.findIndex((s) => s.mode === 'wave' && s.colorful);
 
 // «Aurora»: три слоя волн — бас качает нижний широкий слой, середина —
 // средний, верха — тонкую яркую кромку. Монохром (акцент темы) по умолчанию;
@@ -222,5 +231,165 @@ export const createPulse = (): ModeRenderer => {
     }
     ctx.globalAlpha = 1;
     ctx.lineCap = 'butt';
+  };
+};
+
+// «Orbs»: три шара — цветовые каналы (бас, середина, верха). Радиус
+// каждого дышит энергией своего канала, лёгкое покачивание по времени;
+// оттенки как в aurora: фиолетовый / циан / зелёный
+export const createOrbs = (): ModeRenderer => {
+  const eased = [0.3, 0.3, 0.3];
+  const HUES = [275, 190, 130];
+
+  return (ctx, w, h, dpr, t, spectrum) => {
+    // бас слева, середина в центре, верха справа
+    const xs = [w * 0.25, w * 0.5, w * 0.75];
+    const baseR = Math.min(w, h) * 0.16;
+
+    for (let i = 0; i < 3; i += 1) {
+      eased[i] += (spectrum.energy(i as 0 | 1 | 2) - eased[i]) * 0.08;
+      const bob = Math.sin(t * 0.001 * (0.9 + i * 0.3)) * h * 0.02;
+      const cy = h * 0.5 + bob;
+      const r = baseR * (0.55 + eased[i] * 1.9);
+      const hue = HUES[i];
+
+      // мягкий ореол: пара прозрачных кругов побольше
+      ctx.globalAlpha = 0.14;
+      ctx.fillStyle = `hsl(${hue} 80% 55%)`;
+      ctx.beginPath();
+      ctx.arc(xs[i], cy, r * 1.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.1;
+      ctx.beginPath();
+      ctx.arc(xs[i], cy, r * 1.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      // тело шара и кромка
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath();
+      ctx.arc(xs[i], cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.95;
+      ctx.lineWidth = 1.5 * dpr;
+      ctx.strokeStyle = `hsl(${hue} 90% 65%)`;
+      ctx.beginPath();
+      ctx.arc(xs[i], cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  };
+};
+
+// «VU»: два аналоговых индикатора уровня, как на старых магнитофонах —
+// левый (низ+середина) и правый (середина+верха) каналы. Баллистика VU:
+// стрелка резко поднимается и плавно падает; шкала в дБ с красным
+// сектором перегруза; лёгкий дрожит — как у настоящей стрелки
+export const createVU = (): ModeRenderer => {
+  const levels = [0.12, 0.12];
+  // деления шкалы в дБ: стрелка ходит от -20 до +3
+  const DB_MARKS = [-20, -10, -7, -5, -3, -1, 0, 1, 2, 3];
+  const A0 = -Math.PI * 0.75; // левый край шкалы (135°)
+  const dbToAngle = (db: number) => A0 + ((db + 20) / 23) * (Math.PI / 2);
+
+  return (ctx, w, h, dpr, t, spectrum) => {
+    const targets = [
+      Math.min(1, spectrum.energy(0) * 0.85 + spectrum.energy(1) * 0.6),
+      Math.min(1, spectrum.energy(1) * 0.6 + spectrum.energy(2) * 1.05),
+    ];
+    for (let c = 0; c < 2; c += 1) {
+      // баллистика VU: быстрый подъём, медленный спад
+      levels[c] = targets[c] > levels[c]
+        ? levels[c] + (targets[c] - levels[c]) * 0.3
+        : levels[c] * 0.93;
+    }
+
+    // два циферблата: левый и правый
+    const gauges: Array<{ cx: number; label: string; level: number; hue: number }> = [
+      { cx: w * 0.27, label: 'L', level: levels[0], hue: 205 },
+      { cx: w * 0.73, label: 'R', level: levels[1], hue: 330 },
+    ];
+
+    gauges.forEach((g) => {
+      const pivotY = h * 0.82;
+      const r = Math.min(w * 0.21, h * 0.52);
+
+      // сектор шкалы: лёгкая подсветка лица
+      ctx.globalAlpha = 0.05;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(g.cx, pivotY);
+      ctx.arc(g.cx, pivotY, r, A0, A0 + Math.PI / 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
+      // обод шкалы
+      ctx.globalAlpha = 0.35;
+      ctx.lineWidth = 1.2 * dpr;
+      ctx.strokeStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(g.cx, pivotY, r, A0, A0 + Math.PI / 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // красный сектор перегруза (0..+3 дБ)
+      ctx.globalAlpha = 0.85;
+      ctx.lineWidth = 3 * dpr;
+      ctx.strokeStyle = 'hsl(0 85% 55%)';
+      ctx.beginPath();
+      ctx.arc(g.cx, pivotY, r * 0.97, dbToAngle(0), dbToAngle(3));
+      ctx.stroke();
+
+      // деления и подписи дБ
+      ctx.globalAlpha = 0.75;
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#ffffff';
+      DB_MARKS.forEach((db) => {
+        const a = dbToAngle(db);
+        const inner = r * ([-20, -10, 0, 3].includes(db) ? 0.88 : 0.93);
+        ctx.lineWidth = ([-20, -10, 0, 3].includes(db) ? 1.6 : 1) * dpr;
+        ctx.beginPath();
+        ctx.moveTo(g.cx + Math.cos(a) * inner, pivotY + Math.sin(a) * inner);
+        ctx.lineTo(g.cx + Math.cos(a) * r, pivotY + Math.sin(a) * r);
+        ctx.stroke();
+        // цифры у крупных делений
+        if ([-20, -10, 0, 3].includes(db)) {
+          ctx.font = `${Math.round(r * 0.09)}px system-ui`;
+          ctx.textAlign = 'center';
+          ctx.fillText(
+            String(db),
+            g.cx + Math.cos(a) * r * 1.12,
+            pivotY + Math.sin(a) * r * 1.12,
+          );
+        }
+      });
+      ctx.globalAlpha = 1;
+
+      // метка канала (L / R) в центре лица
+      ctx.globalAlpha = 0.5;
+      ctx.fillStyle = `hsl(${g.hue} 80% 65%)`;
+      ctx.font = `700 ${Math.round(r * 0.16)}px system-ui`;
+      ctx.textAlign = 'center';
+      ctx.fillText(g.label, g.cx, pivotY - r * 0.25);
+      ctx.globalAlpha = 1;
+
+      // стрелка: баллистика + лёгкое дрожание; янтарная, как на магнитофоне
+      const needleDb = -20 + g.level * 23 + Math.sin(t * 0.02) * 0.15;
+      const a = dbToAngle(needleDb);
+      ctx.globalAlpha = 0.95;
+      ctx.lineWidth = 2 * dpr;
+      ctx.strokeStyle = 'hsl(45 95% 60%)';
+      ctx.beginPath();
+      ctx.moveTo(g.cx + Math.cos(a) * r * 0.1, pivotY + Math.sin(a) * r * 0.1);
+      ctx.lineTo(g.cx + Math.cos(a) * r * 0.99, pivotY + Math.sin(a) * r * 0.99);
+      ctx.stroke();
+      // ось стрелки
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = 'hsl(45 95% 60%)';
+      ctx.beginPath();
+      ctx.arc(g.cx, pivotY, 2.5 * dpr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    });
   };
 };

@@ -9,8 +9,10 @@ import useLang from '@/hooks/useLang';
 import { getAnalyser } from '@/api/visualizerEngine';
 import {
   createAurora,
+  createOrbs,
   createPulse,
   createRidges,
+  createVU,
   WAVE_MONO_STEP,
   type ModeRenderer,
   type Spectrum,
@@ -110,6 +112,8 @@ const Visualizer = memo(({ playerState, step, onCycle, onReset }: Props): React.
     const aurora = createAurora();
     const ridges = createRidges();
     const pulse = createPulse();
+    const orbs = createOrbs();
+    const vu = createVU();
 
     // состояние полос: высоты и «пики» (падают медленно, как в Winamp)
     let vals: number[] = [];
@@ -179,11 +183,15 @@ const Visualizer = memo(({ playerState, step, onCycle, onReset }: Props): React.
         return;
       }
 
-      // три новых режима рисуются из общего Spectrum: спектр читается
-      // один раз за кадр, лог-обход + псевдо-VU определены здесь
-      if (mode === 'aurora' || mode === 'ridges' || mode === 'pulse') {
+      // режимы из общего Spectrum: спектр читается один раз за кадр,
+      // лог-обход + псевдо-VU определены здесь
+      if (mode === 'aurora' || mode === 'ridges' || mode === 'pulse' || mode === 'orbs' || mode === 'vu') {
         const renderer: ModeRenderer =
-          mode === 'aurora' ? aurora : mode === 'ridges' ? ridges : pulse;
+          mode === 'aurora' ? aurora
+            : mode === 'ridges' ? ridges
+              : mode === 'pulse' ? pulse
+                : mode === 'orbs' ? orbs
+                  : vu;
 
         const data = new Uint8Array(analyserNode ? analyserNode.frequencyBinCount : 1024);
         if (analyserNode) analyserNode.getByteFrequencyData(data);
