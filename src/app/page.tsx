@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { META_DESCRIPTION, META_TITLE } from '@/constants/meta';
+import { getBaseUrl, META_DESCRIPTION, META_TITLE } from '@/constants/meta';
 import { getDisplayTitle } from '@/utils/getStationSource';
 import findStationBySlug from '@/utils/findStationBySlug';
 import NRadioContainer from '@/containers/NRadioContainer';
@@ -24,13 +24,13 @@ export const generateMetadata = (): Metadata => {
     openGraph: {
       title,
       description: META_DESCRIPTION,
-      url: process.env.BASE_URL,
+      url: getBaseUrl(),
       // images: {
       //   url: '',
       //   width: 1200,
       //   height: 630,
       // },
-      siteName: process.env.BASE_URL,
+      siteName: getBaseUrl(),
     },
     twitter: {
       card: 'summary',
@@ -38,7 +38,7 @@ export const generateMetadata = (): Metadata => {
       description: META_DESCRIPTION,
     },
     alternates: {
-      canonical: process.env.BASE_URL,
+      canonical: getBaseUrl(),
     },
   };
 };

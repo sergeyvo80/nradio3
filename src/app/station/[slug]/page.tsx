@@ -2,8 +2,9 @@ import React from 'react';
 
 import stationData from '@/data/station.json';
 import stationsData from '@/data/stations.json';
-import { META_DESCRIPTION, META_TITLE } from '@/constants/meta';
+import { getBaseUrl, META_DESCRIPTION, META_TITLE } from '@/constants/meta';
 import { getDisplayTitle } from '@/utils/getStationSource';
+import getStationDescription from '@/utils/getStationDescription';
 import findStationBySlug from '@/utils/findStationBySlug';
 import StationInterface from '@/types/StationInterface';
 import NRadioContainer from '@/containers/NRadioContainer';
@@ -34,39 +35,62 @@ export const generateMetadata = async ({ params }: PageProps): Promise<Metadata>
 
   const station = findStationBySlug(slug);
 
-  // og:title / twitter:title — как и <title>: станция + бренд
+  // og:title / twitter:title — как и <title>: станция + бренд;
+  // описание — уникальное по станции (жанры/источник), иначе поисковик
+  // видит один и тот же текст на 126 страницах
   const title = `${getDisplayTitle(station)} — ${META_TITLE}`;
+  const description = getStationDescription(station);
 
   return {
     title,
-    description: META_DESCRIPTION,
+    description,
     openGraph: {
       title,
-      description: META_DESCRIPTION,
-      url: process.env.BASE_URL,
+      description,
+      url: `${getBaseUrl()}/station/${station.slug}`,
       // images: {
       //   url: '',
       //   width: 1200,
       //   height: 630,
       // },
-      siteName: process.env.BASE_URL,
+      siteName: getBaseUrl(),
     },
     twitter: {
       card: 'summary',
       title,
-      description: META_DESCRIPTION,
+      description,
     },
     alternates: {
-      canonical: `${process.env.BASE_URL}/station/${station.slug}`,
+      canonical: `${getBaseUrl()}/station/${station.slug}`,
     },
   };
 };
 
+// JSON-LD для поисковиков: у страницы станции — RadioStation
+// (жанры, битрейт, сайт станции), у Google это «структурированные данные»
+const buildStationJsonLd = (station: StationInterface): string => JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'RadioStation',
+  name: station.title.replace(/\s*\[[^\]]*\]\s*$/, ''),
+  url: `${getBaseUrl()}/station/${station.slug}`,
+  genre: station.tags,
+  website: station.website,
+  description: getStationDescription(station),
+});
+
 const StationPage = async ({ params }: PageProps): Promise<React.ReactNode> => {
   const { slug } = await params;
 
+  const station = findStationBySlug(slug);
+
   return (
-    <NRadioContainer slug={slug} />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: buildStationJsonLd(station) }}
+      />
+      <NRadioContainer slug={slug} />
+    </>
   );
 };
 

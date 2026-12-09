@@ -6,6 +6,7 @@ interface StationInterface {
   dateUpdated: string;
   title: string;
   website?: string;
+  description?: string;
   bitrate?: string;
   tags: string[];
   stream: string;
