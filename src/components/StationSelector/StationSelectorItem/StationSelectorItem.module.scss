@@ -89,19 +89,19 @@
   margin-left: 8.4px;
   background-color: var(--positive-color);
   color: var(--bg-color);
-  font-size: 10px;
+  // бейдж -20% (шрифт, паддинг и радиус масштабированы x0.8)
+  font-size: 8px;
   font-weight: 700;
-  letter-spacing: 0.75px;
+  letter-spacing: 0.6px;
   text-transform: uppercase;
-  // вертикальный паддинг -30% (2 -> 1.4px)
-  padding: 1.4px 5px;
-  border-radius: 6px;
+  padding: 1.12px 4px;
+  border-radius: 4.8px;
 
   @media #{main.$mob} {
-    font-size: main.vwMax(9px);
-    letter-spacing: 0.6px;
-    padding: main.vwMax(0.84px) main.vwMax(3px);
-    border-radius: main.vwMax(6px);
+    font-size: main.vwMax(7.2px);
+    letter-spacing: 0.48px;
+    padding: main.vwMax(0.67px) main.vwMax(2.4px);
+    border-radius: main.vwMax(4.8px);
   }
 }
 

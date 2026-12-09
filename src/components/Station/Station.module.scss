@@ -119,26 +119,26 @@
 }
 
 // бейдж «New» в плеере — тот же вид, что в списке карточек:
-// зелёный positive, текст цвета фона; размер текста +50%: 10.125px
-// десктоп / 7.2px мобильный
+// зелёный positive, текст цвета фона; бейдж -20% (шрифт, паддинг
+// и радиус масштабированы x0.8): 8px десктоп / vwMax(7.2px) мобильный
 .newBadge {
   flex: none;
   // отступ от эквалайзера: 12 -> 8.4px (-30%)
   margin-left: 8.4px;
   background-color: var(--positive-color);
   color: var(--bg-color);
-  font-size: 13.2px;
+  font-size: 8px;
   font-weight: 700;
-  letter-spacing: 0.75px;
+  letter-spacing: 0.6px;
   text-transform: uppercase;
-  padding: 1.5px 4.5px;
-  border-radius: 6px;
+  padding: 1.12px 4px;
+  border-radius: 4.8px;
 
   @media #{main.$mob} {
-    font-size: main.vwMax(9px);
-    letter-spacing: 0.6px;
-    padding: main.vwMax(0.84px) main.vwMax(3px);
-    border-radius: main.vwMax(6px);
+    font-size: main.vwMax(7.2px);
+    letter-spacing: 0.48px;
+    padding: main.vwMax(0.67px) main.vwMax(2.4px);
+    border-radius: main.vwMax(4.8px);
   }
 }
 

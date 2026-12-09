@@ -78,7 +78,7 @@ const Station = memo(({
             всё в одной строке (как в списке); радио — целиком ссылка
             на сайт станции, новое окно */}
         <div className={styles.sub}>
-          {station.bitrate ? `${station.bitrate} kbps` : ''}
+          {station.bitrate ? `${station.bitrate}k` : ''}
           {station.tags.length > 0 && ` · ${station.tags.join(' · ')}`}
           {getStationSource(station) !== 'local' && (
             <a
