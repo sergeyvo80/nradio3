@@ -139,10 +139,21 @@ const StationSelectorList = ({
   const rest = stations.filter((station) => !station.isLiked);
   const { t } = useLang();
 
-  // сортировки: у каждого списка своя; в «Все станции» есть ещё режим
-  // тегов (кнопка A-Z тогглит его) и режим default (исходный порядок)
-  const [favSort, setFavSort] = useState<SortMode>('last');
-  const [allSort, setAllSort] = useState<SortMode>('default');
+  // сортировки: у каждого списка своя; favorites по умолчанию —
+  // «недавно добавленные» (по времени лайка); в «Все станции» есть ещё
+  // режим тегов (кнопка A-Z тогглит его) и режим default (исходный порядок).
+  // Выбранные режимы живут в localStorage('listSort') — переживают перезагрузку
+  const SORT_KEY = 'listSort';
+  const readSorts = (): { fav: SortMode; all: SortMode } =>
+    getLocalStorage<{ fav: SortMode; all: SortMode }>(SORT_KEY, { fav: 'lastAdded', all: 'default' })
+      || { fav: 'lastAdded', all: 'default' };
+  const [favSort, setFavSort] = useState<SortMode>(() => readSorts().fav);
+  const [allSort, setAllSort] = useState<SortMode>(() => readSorts().all);
+  const applySort = useCallback((group: 'fav' | 'all', mode: SortMode) => {
+    if (group === 'fav') setFavSort(mode);
+    else setAllSort(mode);
+    setLocalStorage(SORT_KEY, { ...readSorts(), [group]: mode });
+  }, []);
   const [openSort, setOpenSort] = useState<'fav' | 'all' | null>(null);
   // свёрнутость секций: заголовок кликабелен (шеврон + название);
   // состояние хранится в localStorage('sectionsCollapsed')
@@ -164,6 +175,20 @@ const StationSelectorList = ({
   const [allTags, setAllTags] = useState<string[]>([]);
   // какой фильтр открыт ('fav' | 'all' | null)
   const [filterOpen, setFilterOpen] = useState<'fav' | 'all' | null>(null);
+  // «w/o favorites» в фильтре All stations: отмечен по умолчанию —
+  // понравившиеся станции в общем списке скрыты; «Сбросить» не снимает.
+  // Состояние живёт в localStorage('woFavorites') — переживает перезагрузку
+  const WO_FAV_KEY = 'woFavorites';
+  const [woFav, setWoFav] = useState<boolean>(
+    () => getLocalStorage<boolean>(WO_FAV_KEY, true) ?? true,
+  );
+  const toggleWoFav = useCallback(() => {
+    setWoFav((prev) => {
+      const next = !prev;
+      setLocalStorage(WO_FAV_KEY, next);
+      return next;
+    });
+  }, []);
   const closeSort = useCallback(() => setOpenSort(null), []);
   const closeFilter = useCallback(() => setFilterOpen(null), []);
   const toggleTag = useCallback((group: 'fav' | 'all', tag: string) => {
@@ -178,7 +203,13 @@ const StationSelectorList = ({
 
   // каталоги тегов каждого списка — считаются по своему набору станций
   const favTagOptions = useMemo(() => collectTagOptions(liked), [liked]);
-  const allTagOptions = useMemo(() => collectTagOptions(rest), [rest]);
+  // у All stations каталог и база зависят от «w/o favorites»:
+  // отмечено — понравившиеся скрыты (как раньше), снято — они тоже в списке
+  const allBase = useMemo(
+    () => (woFav ? rest : stations),
+    [woFav, rest, stations],
+  );
+  const allTagOptions = useMemo(() => collectTagOptions(allBase), [allBase]);
 
   // фильтрация: станция подходит, если у неё есть хоть один выбранный тег
   const likedFiltered = useMemo(
@@ -186,8 +217,8 @@ const StationSelectorList = ({
     [liked, favTags],
   );
   const filtered = useMemo(
-    () => filterByTags(rest, allTags),
-    [rest, allTags],
+    () => filterByTags(allBase, allTags),
+    [allBase, allTags],
   );
 
   // «новые» станции (добавлены за последнюю неделю) — отдельным блоком СВЕРХУ
@@ -214,10 +245,16 @@ const StationSelectorList = ({
     { id: 'alpha' as SortMode, label: t('sortAlpha') },
   ], [t]);
 
+  // у favorites первый пункт — «недавно добавленные» (по времени лайка)
+  const favSortOptions = useMemo(() => [
+    { id: 'lastAdded' as SortMode, label: t('sortLastAdded') },
+    ...sortOptions,
+  ], [t, sortOptions]);
+
   const sortButton = (group: 'fav' | 'all', value: SortMode) => {
     const select = (id: SortMode) => {
-      if (group === 'fav') setFavSort(id);
-      else setAllSort(id);
+      if (group === 'fav') applySort('fav', id);
+      else applySort('all', id);
       setOpenSort(null);
     };
     return (
@@ -237,7 +274,7 @@ const StationSelectorList = ({
           value={value}
           options={group === 'all'
             ? [{ id: 'default' as SortMode, label: t('sortDefault') }, ...sortOptions]
-            : sortOptions}
+            : favSortOptions}
           onSelect={select}
         />
       </>
@@ -245,8 +282,15 @@ const StationSelectorList = ({
   };
 
   // кнопка-фильтр: своя у каждого списка; попап с чекбоксами, счётчик
-  // выбранных тегов — бейдж на иконке; состояния у групп независимы
-  const filterButton = (group: 'fav' | 'all', tags: string[], options: typeof favTagOptions) => (
+  // выбранных тегов — бейдж на иконке; состояния у групп независимы.
+  // Для All stations в диалог передаётся пункт «w/o favorites»
+  const filterButton = (
+    group: 'fav' | 'all',
+    tags: string[],
+    options: typeof favTagOptions,
+    woFavorites?: boolean,
+    onToggleWoFavorites?: () => void,
+  ) => (
     <>
       <button
         type="button"
@@ -266,6 +310,8 @@ const StationSelectorList = ({
         onToggle={(tag) => toggleTag(group, tag)}
         onClear={() => clearTags(group)}
         onClose={closeFilter}
+        woFavorites={woFavorites}
+        onToggleWoFavorites={onToggleWoFavorites}
       />
     </>
   );
@@ -284,13 +330,13 @@ const StationSelectorList = ({
       <button
         type="button"
         className={[styles.iconBtn, allSort === 'tags' ? styles['--active'] : ''].join(' ')}
-        onClick={() => setAllSort((prev) => (prev === 'tags' ? 'default' : 'tags'))}
+        onClick={() => applySort('all', allSort === 'tags' ? 'default' : 'tags')}
         aria-pressed={allSort === 'tags'}
         aria-label={t('sortByTags')}
       >
         <FontAwesomeIcon icon={faTags} aria-hidden="true" />
       </button>
-      {filterButton('all', allTags, allTagOptions)}
+      {filterButton('all', allTags, allTagOptions, woFav, toggleWoFav)}
     </>
   );
 
@@ -342,7 +388,9 @@ const StationSelectorList = ({
           collapsed.all,
           () => toggleCollapsed('all'),
           { collapsed: t('expand'), expanded: t('collapse') },
-          rest.length,
+          // знаменатель счётчика — ВСЕ станции каталога (126), числитель —
+          // сколько после фильтров: «120 of 126» при активном w/o favorites
+          stations.length,
           t('of'),
         )}
       </ul>

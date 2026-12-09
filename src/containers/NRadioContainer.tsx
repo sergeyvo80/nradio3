@@ -13,7 +13,7 @@ import { META_TITLE } from '@/constants/meta';
 import { getDisplayTitle } from '@/utils/getStationSource';
 import { initTheme } from '@/theme/theme';
 import { hideSplash } from '@/api/splash';
-import { recordPlay } from '@/api/playStats';
+import { recordPlay, startPlayTimer, stopPlayTimer } from '@/api/playStats';
 import { getVisualizerAudio, resumeVisualizer, probeCorsStream, visualizerContextState, isAnalyserSilent } from '@/api/visualizerEngine';
 
 const LAST_STATION_KEY = 'lastStation';
@@ -99,6 +99,8 @@ const NRadioContainer = ({ slug }: Props) => {
 
     // новый запуск делает все предыдущие устаревшими
     const token = ++playTokenRef.current;
+    // остановка предыдущего прослушивания: его минуты в playStats
+    stopPlayTimer();
 
     // счётчик проигрываний: +1 ОДИН раз на успешный запуск (по токену).
     // У no-CORS станций старт проходит через два Playing (play + страховка) —
@@ -108,6 +110,8 @@ const NRadioContainer = ({ slug }: Props) => {
       if (countedTokenRef.current !== token) {
         countedTokenRef.current = token;
         recordPlay(station.slug);
+        // звук реально пошёл — копим playTimeMin этой станции
+        startPlayTimer(station.slug);
       }
     };
 
@@ -261,6 +265,8 @@ const NRadioContainer = ({ slug }: Props) => {
       // пауза отменяет недозревший запуск: колбэки старой станции не должны
       // заиграть после нажатия паузы
       playTokenRef.current += 1;
+      // остановка звука: сбрасываем накопленное playTimeMin
+      stopPlayTimer();
       setPlayerState(PlayerStateEnum.Pause);
       if (player) {
         currentPlayer?.pause();
@@ -285,6 +291,16 @@ const NRadioContainer = ({ slug }: Props) => {
     initTheme();
     const timer = window.setTimeout(hideSplash, 0);
     return () => window.clearTimeout(timer);
+  }, []);
+
+  // уход со страницы/размонтирование: сбрасываем накопленное playTimeMin
+  useEffect(() => {
+    const flush = () => stopPlayTimer();
+    window.addEventListener('beforeunload', flush);
+    return () => {
+      window.removeEventListener('beforeunload', flush);
+      stopPlayTimer();
+    };
   }, []);
 
   // запуск: URL имеет приоритет (глубокая ссылка), затем восстановление последней

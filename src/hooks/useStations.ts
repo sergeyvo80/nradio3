@@ -1,5 +1,6 @@
 import getStations from '@/api/stations';
 import { getLocalStorage, setLocalStorage } from '@/api/localStorage';
+import { getPlayStats, recordFavoriteAdded } from '@/api/playStats';
 import NewStationInterface from '@/types/NewStationInterface';
 import StationInterface from '@/types/StationInterface';
 
@@ -70,11 +71,19 @@ const useStations = (): UseStationsResult => {
 
       const mergedStations: StationInterface[] = sortLikedFirst([
         ...localOnlyStations,
-        ...stations.map((station: StationInterface) => ({
-          ...station,
-          isLocal: !!station.uuid,
-          isLiked: likedSlugs.has(station.slug),
-        })),
+        ...stations.map((station: StationInterface) => {
+          // рантайм-статистика на каждой станции: запуски, минуты
+          // проигрывания, время добавления в favorites
+          const stat = getPlayStats()[station.slug];
+          return {
+            ...station,
+            isLocal: !!station.uuid,
+            isLiked: likedSlugs.has(station.slug),
+            playCount: stat?.playCount || 0,
+            playTimeMin: stat?.playTimeMin || 0,
+            lastAdded: stat?.lastAdded,
+          };
+        }),
       ]);
 
       writeStations(mergedStations);
@@ -98,6 +107,11 @@ const useStations = (): UseStationsResult => {
           ? { ...station, isLiked: !station.isLiked }
           : station
       ));
+
+      // лайк = добавление в favorites: фиксируем дату/время (lastAdded)
+      // для сортировки «недавно добавленные»
+      const toggled = newStations.find((station: StationInterface) => station.slug === slug);
+      if (toggled?.isLiked) recordFavoriteAdded(slug);
 
       writeStations(sortLikedFirst(newStations));
 

@@ -12,6 +12,12 @@ interface StationInterface {
   disabled?: boolean;
   isLiked?: boolean;
   isLocal?: boolean;
+  // рантайм-статистика (localStorage('playStats'), мержится в useStations):
+  // количество запусков, время проигрывания в минутах, время добавления
+  // в favorites (epoch ms) — сортировка «недавно добавленные»
+  playCount?: number;
+  playTimeMin?: number;
+  lastAdded?: number;
 }
 
 export default StationInterface;

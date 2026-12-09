@@ -18,7 +18,7 @@ const mk = (slug: string, title?: string, tags: string[] = [], stat?: { count?: 
 // модуль читает localStorage напрямую, поэтому пишем туда.
 import { setLocalStorage } from '../api/localStorage';
 
-const setStats = (stats: Record<string, { count: number; lastPlayed: number }>) =>
+const setStats = (stats: Record<string, { count?: number; playCount?: number; lastPlayed?: number; lastAdded?: number }>) =>
   setLocalStorage('playStats', stats);
 
 beforeEach(() => {
@@ -95,6 +95,14 @@ describe('sortStations', () => {
       acid: { count: 9, lastPlayed: 50 },
     });
     expect(sortStations(list, 'most').map((s) => s.slug)).toEqual(['acid', 'old', 'drum']);
+  });
+
+  it('lastAdded — по времени добавления в favorites, без даты — в конец', () => {
+    setStats({
+      old: { lastAdded: 100 },
+      acid: { lastAdded: 300 },
+    });
+    expect(sortStations(list, 'lastAdded').map((s) => s.slug)).toEqual(['acid', 'old', 'drum']);
   });
 
   it('исходный список не мутирует', () => {

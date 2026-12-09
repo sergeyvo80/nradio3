@@ -19,13 +19,17 @@ interface Props {
   onClear: () => void;
   /** клик по крестику — закрыть диалог (выбор сохраняется) */
   onClose: () => void;
+  /** пункт «w/o favorites»: только в диалоге All stations;
+      отмечен по умолчанию, кнопка «Сбросить» его не трогает */
+  woFavorites?: boolean;
+  onToggleWoFavorites?: () => void;
 }
 
 // попап фильтра по тегам: список чекбоксов с мультивыбором,
 // сверху — поиск по тегам, сколько выбрано, сброс и крестик закрытия.
 // Поиск — локальное состояние; при закрытии диалог сбрасывается
 // (компонент остаётся смонтированным — сбрасываем явно)
-const TagFilter = ({ open, options, selected, onToggle, onClear, onClose }: Props) => {
+const TagFilter = ({ open, options, selected, onToggle, onClear, onClose, woFavorites, onToggleWoFavorites }: Props) => {
   const { t } = useLang();
   const [query, setQuery] = useState('');
 
@@ -76,6 +80,20 @@ const TagFilter = ({ open, options, selected, onToggle, onClear, onClose }: Prop
           </button>
         )}
       </label>
+      {/* пункт «w/o favorites»: СВЕРХУ тегов, отмечен по умолчанию;
+          «Сбросить» его не трогает — он вне выбранных тегов */}
+      {woFavorites !== undefined && (
+        <label className={styles.row}>
+          <input
+            type="checkbox"
+            className={styles.box}
+            checked={woFavorites}
+            onChange={onToggleWoFavorites}
+          />
+          <span className={styles.name}>{t('withoutFavorites')}</span>
+        </label>
+      )}
+      <div className={styles.tagsDivider} />
       <ul className={styles.list}>
         {visible.length === 0 && (
           <li className={styles.empty}>{t('nothingFound')}</li>

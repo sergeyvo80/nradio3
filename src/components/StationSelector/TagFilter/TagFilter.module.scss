@@ -156,6 +156,15 @@
   }
 }
 
+// разделитель между пунктом «w/o favorites» и списком тегов
+.tagsDivider {
+  flex: none;
+  height: 1px;
+  margin: 0 4px 6px;
+  background-color: var(--border-color);
+  opacity: 0.6;
+}
+
 .row {
   display: flex;
   align-items: center;

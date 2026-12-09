@@ -4,7 +4,7 @@ import { faCheck } from '@fortawesome/free-solid-svg-icons';
 
 import styles from './SortMenu.module.scss';
 
-export type SortMode = 'default' | 'tags' | 'last' | 'most' | 'alpha';
+export type SortMode = 'default' | 'tags' | 'last' | 'lastAdded' | 'most' | 'alpha';
 
 export interface SortOption {
   id: SortMode;
