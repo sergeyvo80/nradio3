@@ -47,7 +47,6 @@ const Header = memo(({ title, playerState }: Props) => {
     () => setStep((prev) => STEPS[(STEPS.indexOf(prev) + 1) % STEPS.length]),
     [],
   );
-  const resetStep = useCallback(() => setStep(STEPS[WAVE_MONO_STEP]), []);
 
   // бренд «FMØ»: ноль показан глифом Ø (зачёркнутая O из самого шрифта,
   // как в макете) — CSS-линия не нужна. Только в шапке: document.title
@@ -83,7 +82,7 @@ const Header = memo(({ title, playerState }: Props) => {
           </button>
         </h1>
         {/* визуализатор в шапке: сразу после надписи FMØ */}
-        <Visualizer playerState={playerState} step={step} onCycle={cycleStep} onReset={resetStep} />
+        <Visualizer playerState={playerState} step={step} onCycle={cycleStep} />
       </div>
       <div className={styles.menu}>
         {/* подложка на весь экран: клик вне меню закрывает его */}

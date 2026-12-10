@@ -2,7 +2,7 @@
 
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faExpand, faXmark } from '@fortawesome/free-solid-svg-icons';
 
 import PlayerStateEnum from '@/types/PlayerStateEnum';
 import useLang from '@/hooks/useLang';
@@ -27,25 +27,18 @@ interface Props {
   step: Step;
   /** клик в фуллскрине: следующий шаг цикла */
   onCycle: () => void;
-  /** выход из фуллскрина: вернуть компактной панели фирменную синусоиду */
-  onReset: () => void;
 }
 
-const Visualizer = memo(({ playerState, step, onCycle, onReset }: Props): React.ReactNode => {
+const Visualizer = memo(({ playerState, step, onCycle }: Props): React.ReactNode => {
   const { t } = useLang();
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [full, setFull] = useState(false);      // нативный фуллскрин или оверлей
   const [overlay, setOverlay] = useState(false); // фолбэк, когда Fullscreen API недоступен (iOS Safari)
 
-  // компактный клик -> фуллскрин; клик в фуллскрине (нативном или оверлейном
-  // фолбэке iOS/PWA) -> циклическая смена режима
-  const onWrapClick = useCallback(() => {
-    if (full || overlay) {
-      onCycle();
-      return;
-    }
-
+  // клик по панели: циклическая смена режима (как по клику на FMØ);
+  // фуллскрин открывается отдельной кнопкой «развернуть»
+  const openFull = useCallback(() => {
     const el = wrapRef.current;
     if (!el) return;
 
@@ -56,7 +49,11 @@ const Visualizer = memo(({ playerState, step, onCycle, onReset }: Props): React.
       // Fullscreen API недоступен (iOS Safari) - CSS-оверлей на весь вьюпорт
       setOverlay(true);
     }
-  }, [full, overlay]);
+  }, []);
+
+  const onWrapClick = useCallback(() => {
+    onCycle();
+  }, []);
 
   const exitFull = useCallback(() => {
     if (document.fullscreenElement) {
@@ -71,8 +68,8 @@ const Visualizer = memo(({ playerState, step, onCycle, onReset }: Props): React.
       if (document.fullscreenElement !== wrapRef.current) {
         setFull(false);
         setOverlay(false);
-        // компактная панель всегда возвращается к фирменной синусоиде
-        onReset();
+        // после выхода из фуллскрина панель остаётся на том режиме,
+        // что был на фуллскрине (сброс на волну убран по просьбе)
       } else {
         setFull(true);
       }
@@ -80,7 +77,7 @@ const Visualizer = memo(({ playerState, step, onCycle, onReset }: Props): React.
 
     document.addEventListener('fullscreenchange', onChange);
     return () => document.removeEventListener('fullscreenchange', onChange);
-  }, [onReset]);
+  }, []);
 
   // Esc в оверлей-режиме (фолбэк без нативного фуллскрина)
   useEffect(() => {
@@ -361,34 +358,47 @@ const Visualizer = memo(({ playerState, step, onCycle, onReset }: Props): React.
   }, [playerState, step, full]);
 
   return (
-    <div
-      ref={wrapRef}
-      className={[styles.Visualizer, full ? styles['--full'] : '', overlay ? styles['--overlay'] : ''].join(' ')}
-      onClick={onWrapClick}
-      onKeyDown={(e) => {
-        // клавиатура: Enter/Space — как клик (фуллскрин или смена режима)
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onWrapClick();
-        }
-      }}
-      role="button"
-      tabIndex={0}
-      aria-label={t('visualizer')}
-    >
-      <canvas ref={canvasRef} className={styles.canvas} />
-      {/* крестик выхода: приглушён (opacity .5), при наведении — ярче */}
-      {(full || overlay) && (
+    <>
+      <div
+        ref={wrapRef}
+        className={[styles.Visualizer, full ? styles['--full'] : '', overlay ? styles['--overlay'] : ''].join(' ')}
+        onClick={onWrapClick}
+        onKeyDown={(e) => {
+          // клавиатура: Enter/Space — как клик (смена режима)
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onWrapClick();
+          }
+        }}
+        role="button"
+        tabIndex={0}
+        aria-label={t('visualizer')}
+      >
+        <canvas ref={canvasRef} className={styles.canvas} />
+        {/* крестик выхода: приглушён (opacity .5), при наведении — ярче */}
+        {(full || overlay) && (
+          <button
+            type="button"
+            className={`iconButton ${styles.close}`}
+            aria-label={t('close')}
+            onClick={(e) => { e.stopPropagation(); exitFull(); }}
+          >
+            <FontAwesomeIcon icon={faXmark} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      {/* кнопка «развернуть»: фуллскрин визуализации; скрыта в фуллскрине */}
+      {!full && !overlay && (
         <button
           type="button"
-          className={`iconButton ${styles.close}`}
-          aria-label={t('close')}
-          onClick={(e) => { e.stopPropagation(); exitFull(); }}
+          className={`iconButton ${styles.expand}`}
+          aria-label={t('expand')}
+          onClick={openFull}
         >
-          <FontAwesomeIcon icon={faXmark} aria-hidden="true" />
+          <FontAwesomeIcon icon={faExpand} aria-hidden="true" />
         </button>
       )}
-    </div>
+    </>
   );
 });
 

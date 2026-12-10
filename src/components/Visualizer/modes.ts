@@ -49,8 +49,6 @@ export const STEPS: Step[] = [
 
 // монохромная волна — дефолт компактной панели
 export const WAVE_MONO_STEP = STEPS.findIndex((s) => s.mode === 'wave' && !s.colorful);
-// цветная волна — следующий шаг цикла
-export const WAVE_STEP = STEPS.findIndex((s) => s.mode === 'wave' && s.colorful);
 
 // «Aurora»: три слоя волн — бас качает нижний широкий слой, середина —
 // средний, верха — тонкую яркую кромку. Монохром (акцент темы) по умолчанию;
