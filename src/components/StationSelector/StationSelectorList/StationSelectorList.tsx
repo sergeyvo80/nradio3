@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowDownAZ, faChevronDown, faFilter, faTags } from '@fortawesome/free-solid-svg-icons';
 
@@ -155,8 +155,8 @@ const StationSelectorList = ({
       all: ALL_MODES.includes(stored.all) ? stored.all : 'default',
     };
   };
-  const [favSort, setFavSort] = useState<SortMode>(() => readSorts().fav);
-  const [allSort, setAllSort] = useState<SortMode>(() => readSorts().all);
+  const [favSort, setFavSort] = useState<SortMode>('lastAdded');
+  const [allSort, setAllSort] = useState<SortMode>('default');
   const applySort = useCallback((group: 'fav' | 'all', mode: SortMode) => {
     if (group === 'fav') setFavSort(mode);
     else setAllSort(mode);
@@ -166,10 +166,7 @@ const StationSelectorList = ({
   // свёрнутость секций: заголовок кликабелен (шеврон + название);
   // состояние хранится в localStorage('sectionsCollapsed')
   const COLLAPSED_KEY = 'sectionsCollapsed';
-  const [collapsed, setCollapsed] = useState<{ fav: boolean; all: boolean }>(
-    () => getLocalStorage<{ fav: boolean; all: boolean }>(COLLAPSED_KEY, { fav: false, all: false })
-      || { fav: false, all: false },
-  );
+  const [collapsed, setCollapsed] = useState<{ fav: boolean; all: boolean }>({ fav: false, all: false });
   const toggleCollapsed = useCallback((group: 'fav' | 'all') => {
     setCollapsed((prev) => {
       const next = { ...prev, [group]: !prev[group] };
@@ -187,9 +184,7 @@ const StationSelectorList = ({
   // понравившиеся станции в общем списке скрыты; «Сбросить» не снимает.
   // Состояние живёт в localStorage('woFavorites') — переживает перезагрузку
   const WO_FAV_KEY = 'woFavorites';
-  const [woFav, setWoFav] = useState<boolean>(
-    () => getLocalStorage<boolean>(WO_FAV_KEY, true) ?? true,
-  );
+  const [woFav, setWoFav] = useState<boolean>(true);
   const toggleWoFav = useCallback(() => {
     setWoFav((prev) => {
       const next = !prev;
@@ -198,6 +193,24 @@ const StationSelectorList = ({
     });
   }, []);
   const closeSort = useCallback(() => setOpenSort(null), []);
+
+  // сохранённые состояния (сортировки, свёрнутость, w/o favorites)
+  // применяются ПОСЛЕ гидрации: первый клиентский рендер обязан совпасть
+  // с SSR (сервер не знает localStorage), иначе React перегенерирует
+  // дерево — и в dev сыплется «Encountered a script tag»
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    const stored = readSorts();
+    setFavSort(stored.fav);
+    setAllSort(stored.all);
+    setCollapsed(
+      getLocalStorage<{ fav: boolean; all: boolean }>(COLLAPSED_KEY, { fav: false, all: false })
+        || { fav: false, all: false },
+    );
+    setWoFav(getLocalStorage<boolean>(WO_FAV_KEY, true) ?? true);
+    setHydrated(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const closeFilter = useCallback(() => setFilterOpen(null), []);
   const toggleTag = useCallback((group: 'fav' | 'all', tag: string) => {
     const mutate = (prev: string[]) => (prev.includes(tag) ? prev.filter((x) => x !== tag) : [...prev, tag]);
@@ -234,8 +247,10 @@ const StationSelectorList = ({
   // первыми); остальные — после блока
   const [freshAll, restAll] = useMemo(() => partitionNew(filtered), [filtered]);
 
-  const shown = [...freshAll, ...sortStations(restAll, allSort)];
-  const likedShown = sortStations(likedFiltered, favSort);
+  // до гидрации статистика (localStorage) неизвестна серверу — сортируем
+  // без неё, чтобы первый клиентский рендер совпал с SSR
+  const shown = [...freshAll, ...sortStations(restAll, allSort, { ignoreStats: !hydrated })];
+  const likedShown = sortStations(likedFiltered, favSort, { ignoreStats: !hydrated });
 
   // стабильный объект: не ломает memo у 91 элемента при обычных ре-рендерах
   const labels = useMemo<StationItemLabels>(() => ({

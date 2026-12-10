@@ -79,7 +79,7 @@ const StationSelectorItem = memo(({
         station.isLocal ? styles['--local'] : '',
       ].join(' ')}
     >
-      <Link href={`?station=${station.slug}`} className={`${styles.link} stationSelectorLink`} onClick={onSelectHandler}>
+      <Link href={`/station/${station.slug}`} className={`${styles.link} stationSelectorLink`} onClick={onSelectHandler}>
         <div className={styles.txt}>
           {/* название + индикатор плей/стоп в ОДНОЙ строке с названием */}
           <div className={styles.titleRow}>

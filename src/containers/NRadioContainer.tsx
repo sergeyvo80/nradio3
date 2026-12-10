@@ -18,6 +18,16 @@ import { getVisualizerAudio, resumeVisualizer, probeCorsStream, visualizerContex
 
 const LAST_STATION_KEY = 'lastStation';
 
+// слаг станции из адреса: новый формат пути (/station/<слаг>) или
+// старые поделённые ссылки (?station=<слаг>)
+const slugFromUrl = (): string | null => {
+  if (typeof window === 'undefined') return null;
+  const path = window.location.pathname;
+  const match = path.match(/^\/station\/([^/?]+)/);
+  if (match) return decodeURIComponent(match[1]);
+  return new URLSearchParams(window.location.search).get('station');
+};
+
 // стартовая станция-фолбэк: json без служебных полей и с числовым bitrate,
 // поэтому приводим к рантайм-типу станции (как findStationBySlug)
 const stationData = stationDataRaw as unknown as StationInterface;
@@ -73,8 +83,9 @@ const NRadioContainer = ({ slug }: Props) => {
       // запоминаем последнюю выбранную (воспроизводимую) станцию — она
       // откроется при следующем старте приложения/PWA
       window.localStorage.setItem(LAST_STATION_KEY, nextSlug);
-      // history.state сохраняем, чтобы не ломать внутреннее состояние Next-роутера
-      window.history.replaceState(window.history.state, '', `?station=${nextSlug}`);
+      // history.state сохраняем, чтобы не ломать внутреннее состояние Next-роутера;
+      // адрес — настоящий путь страницы станции (совпадает с sitemap и href)
+      window.history.replaceState(window.history.state, '', `/station/${nextSlug}`);
     } catch {
       // окружения без localStorage/history API — просто меняем станцию
     }
@@ -317,13 +328,13 @@ const NRadioContainer = ({ slug }: Props) => {
 
   // запуск: URL имеет приоритет (глубокая ссылка), затем восстановление последней
   // воспроизводимой станции из localStorage — она же отражается в адресе.
-  // Первый визит (пустой localStorage, без ?station=) — случайная станция
+  // Первый визит (пустой localStorage, без ссылки на станцию) — случайная станция
   useEffect(() => {
     // кэш ещё не готов (редкий первый рендер) — восстановим на следующем
     // прогоне (зависимость — длина каталога, не сам массив: его размер
     // меняется [] -> [115] и React ругается на непостоянные deps)
     if (stations.length === 0) return;
-    const urlSlug = new URLSearchParams(window.location.search).get('station');
+    const urlSlug = slugFromUrl();
     if (urlSlug) {
       setActiveSlug(urlSlug);
       return;
@@ -332,23 +343,24 @@ const NRadioContainer = ({ slug }: Props) => {
       const saved = window.localStorage.getItem(LAST_STATION_KEY);
       if (saved) {
         setActiveSlug(saved);
-        window.history.replaceState(window.history.state, '', `?station=${saved}`);
+        window.history.replaceState(window.history.state, '', `/station/${saved}`);
         return;
       }
       // первый визит: случайная станция каталога (SSG всегда рендерит
       // дефолтную — выбор происходит на клиенте после гидрации)
       const random = stations[Math.floor(Math.random() * stations.length)];
       setActiveSlug(random.slug);
-      window.history.replaceState(window.history.state, '', `?station=${random.slug}`);
+      window.history.replaceState(window.history.state, '', `/station/${random.slug}`);
     } catch {
       // нет доступа к localStorage — откроется стартовая станция
     }
   }, [stations.length]);
 
-  // back/forward в браузере — синхронизация с ?station= из истории
+  // back/forward в браузере — синхронизация со станцией из истории
+  // (обе формы адреса: /station/<слаг> и старые ссылки ?station=<слаг>)
   useEffect(() => {
     const onPopState = () => {
-      const urlSlug = new URLSearchParams(window.location.search).get('station');
+      const urlSlug = slugFromUrl();
       if (urlSlug) {
         setActiveSlug(urlSlug);
       }

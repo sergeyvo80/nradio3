@@ -16,10 +16,13 @@ const byTitle = (a: StationInterface, b: StationInterface) => a.title.localeComp
 export const sortStations = (
   list: StationInterface[],
   mode: SortMode,
+  // первый клиентский рендер обязан совпасть с SSR: сервер не знает
+  // localStorage — до гидрации статистику игнорируем (пустой порядок)
+  options?: { ignoreStats?: boolean },
 ): StationInterface[] => {
   if (mode === 'default') return list;
 
-  const stats = getPlayStats();
+  const stats = options?.ignoreStats ? {} : getPlayStats();
   const last = (s: StationInterface) => stats[s.slug]?.lastPlayed || 0;
   const count = (s: StationInterface) => stats[s.slug]?.playCount || 0;
 
