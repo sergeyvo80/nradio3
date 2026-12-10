@@ -38,7 +38,9 @@ export const generateMetadata = (): Metadata => {
       description: META_DESCRIPTION,
     },
     alternates: {
-      canonical: getBaseUrl(),
+      // главная — canonical СО слешем: Google нормализует корень к форме
+      // '/', sitemap записан так же — пусть все сигналы совпадают
+      canonical: `${getBaseUrl()}/`,
     },
   };
 };

@@ -1,11 +1,13 @@
-import React, { memo } from 'react';
+import React, { memo, useEffect, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEarthAmericas, faPlay, faPause, faSpinner, faStar } from '@fortawesome/free-solid-svg-icons';
+import { faChevronDown, faEarthAmericas, faExpand, faPlay, faPause, faSpinner, faStar } from '@fortawesome/free-solid-svg-icons';
 
 import StationInterface from '@/types/StationInterface';
 import PlayerStateEnum from '@/types/PlayerStateEnum';
 import getStationSource from '@/utils/getStationSource';
+import getStationDescription from '@/utils/getStationDescription';
 import { isStationNew } from '@/utils/newStations';
+import { getPlayStat, type PlayStat } from '@/api/playStats';
 import useLang from '@/hooks/useLang';
 import LiveEq from '../LiveEq/LiveEq';
 
@@ -28,13 +30,77 @@ const Station = memo(({
   onLike,
   error,
 }: Props): React.ReactNode => {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const playing = playerState === PlayerStateEnum.Playing;
+
+  // развёрнутый вид: панель станции на весь экран (описание + статистика);
+  // по умолчанию свёрнуто, разворачивается только кликом по нижней панели;
+  // при смене станции — обратно в свёрнутое
+  const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => {
+    setExpanded(false);
+  }, [station.slug]);
+  // статистика — пользовательская (localStorage): читаем после монтирования,
+  // чтобы SSR и гидрация не разошлись (SSR рендерит описание без цифр)
+  const [stats, setStats] = useState<PlayStat | null>(null);
+
+  useEffect(() => {
+    setStats(getPlayStat(station.slug));
+  }, [station.slug, playerState]);
+
+  // развёрнутый вид: статистика обновляется живьём —
+  // время эфира тикает на экране, пока станция играет
+  useEffect(() => {
+    if (!expanded) return undefined;
+    const timer = window.setInterval(() => setStats(getPlayStat(station.slug)), 5000);
+    return () => window.clearInterval(timer);
+  }, [expanded, station.slug]);
+
+  // Esc сворачивает развёрнутую станцию
+  useEffect(() => {
+    if (!expanded) return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setExpanded(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [expanded]);
+
+  // клик по панели разворачивает станцию; клики по кнопкам и ссылке
+  // сайта не должны разворачивать
+  const expandHandler = (e: React.MouseEvent) => {
+    if ((e.target as HTMLElement).closest('button, a')) return;
+    setExpanded(true);
+  };
+
   // Play/Pause — переходные состояния: крутим спиннер и не даём кликать
   const loading = playerState === PlayerStateEnum.Play || playerState === PlayerStateEnum.Pause;
 
+  // время проигрывания: «0», «1.5 мин», «1 ч 12 мин»
+  const formatMinutes = (min: number): string => {
+    if (!min || min < 1) return '0';
+    if (min < 60) return `${Math.round(min * 10) / 10} ${t('min')}`;
+    const h = Math.floor(min / 60);
+    return `${h} ${t('hours')} ${Math.round(min - h * 60)} ${t('min')}`;
+  };
+  const formatDate = (time: number): string =>
+    new Date(time).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US', {
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+
   return (
-    <main className={[styles.Station, station.isLiked ? styles['--liked'] : ''].join(' ')}>
+    <main
+      className={[
+        styles.Station,
+        station.isLiked ? styles['--liked'] : '',
+        expanded ? styles['--expanded'] : '',
+      ].join(' ')}
+      onClick={expandHandler}
+    >
       {/* круглая кнопка play: акцентный круг, треугольник цвета фона (как в макете) */}
       <div className={styles.player}>
         <button
@@ -57,8 +123,26 @@ const Station = memo(({
         {/* название станции + индикатор в ОДНОЙ строке: играет —
             эквалайзер (клик останавливает поток), не играет — пустота
             (запуск — только круглой кнопкой play слева); бейдж «Новая» —
-            после названия и эквалайзера */}
+            после названия и эквалайзера. В развёрнутом виде play и звезда
+            дублируются в эту строку — на своих местах, как в свёрнутой
+            (обёртки .player/.actions прячет CSS) */}
         <div className={styles.titleRow}>
+          {expanded && (
+            <button
+              type="button"
+              className={styles.playCircle}
+              onClick={playing ? onPause : onPlay}
+              disabled={loading}
+              aria-label={playing ? t('pause') : t('play')}
+            >
+              <FontAwesomeIcon
+                icon={loading ? faSpinner : playing ? faPause : faPlay}
+                pulse={loading}
+                className={styles.playIcon}
+                aria-hidden="true"
+              />
+            </button>
+          )}
           <h2 className={styles.title}>
             {station.title.replace(/\s*\[[^\]]*\]\s*$/, '')}
           </h2>
@@ -73,6 +157,29 @@ const Station = memo(({
             </button>
           )}
           {isStationNew(station) && <span className={styles.newBadge}>{t('newBadge')}</span>}
+          {/* кнопка сворачивания — только в развёрнутом виде */}
+          {expanded && (
+            <button
+              type="button"
+              className={styles.collapseBtn}
+              onClick={() => setExpanded(false)}
+              aria-label={t('collapse')}
+            >
+              <FontAwesomeIcon icon={faChevronDown} aria-hidden="true" />
+            </button>
+          )}
+          {/* звезда лайка — в самом краю строки, как в свёрнутой */}
+          {expanded && (
+            <button
+              type="button"
+              className={`iconButton ${styles.likeButton} ${styles.titleLike}`}
+              onClick={() => onLike(station.slug)}
+              aria-label={station.isLiked ? t('unlike') : t('like')}
+              aria-pressed={!!station.isLiked}
+            >
+              <FontAwesomeIcon icon={faStar} className={styles.like} aria-hidden="true" />
+            </button>
+          )}
         </div>
         {/* строка меты: битрейт + теги + название радио с иконкой —
             всё в одной строке (как в списке); радио — целиком ссылка
@@ -93,9 +200,52 @@ const Station = memo(({
             </a>
           )}
         </div>
+        {/* уникальное описание станции — ВСЕГДА в DOM: в SSR-HTML страницы
+            /station/<слаг> попадает её собственный текст (Google индексирует
+            и свёрнутый аккордеон); пользователю видно в развёрнутом виде */}
+        {/* уникальное описание станции — только в развёрнутом виде
+            (в свёрнутой панели его нет, по просьбе пользователя) */}
+        {expanded && (
+          <p className={styles.description}>{getStationDescription(station)}</p>
+        )}
+        {/* статистика станции — пользовательская (localStorage);
+            в SSR не рендерится (ноль совпадений гидрации) */}
+        {expanded && stats && (
+          <div className={styles.stats}>
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>{t('statPlays')}</span>
+              <span className={styles.statValue}>{stats.playCount}</span>
+            </div>
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>{t('statTime')}</span>
+              <span className={styles.statValue}>{formatMinutes(stats.playTimeMin)}</span>
+            </div>
+            {stats.lastAdded && (
+              <div className={styles.stat}>
+                <span className={styles.statLabel}>{t('statAdded')}</span>
+                <span className={styles.statValue}>{formatDate(stats.lastAdded)}</span>
+              </div>
+            )}
+            {stats.lastPlayed ? (
+              <div className={styles.stat}>
+                <span className={styles.statLabel}>{t('statLastPlay')}</span>
+                <span className={styles.statValue}>{formatDate(stats.lastPlayed)}</span>
+              </div>
+            ) : null}
+          </div>
+        )}
       </div>
 
       <div className={styles.actions}>
+        {/* иконка развернуть: панель станции на весь экран */}
+        <button
+          type="button"
+          className={styles.expandBtn}
+          onClick={() => setExpanded(true)}
+          aria-label={t('expand')}
+        >
+          <FontAwesomeIcon icon={faExpand} aria-hidden="true" />
+        </button>
         <button
           type="button"
           className={`iconButton ${styles.likeButton}`}

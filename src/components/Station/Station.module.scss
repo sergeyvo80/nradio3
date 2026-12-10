@@ -205,6 +205,23 @@
   gap: 14px;
 }
 
+// иконка «развернуть» в панели станции: приглушённая, у звезды;
+// по клику — панель станции на весь экран
+.expandBtn {
+  flex: none;
+  background: none;
+  border: 0;
+  padding: 4px;
+  font-size: 13px;
+  color: var(--item-color);
+  opacity: 0.45;
+  cursor: pointer;
+
+  &:hover {
+    opacity: 1;
+  }
+}
+
 // название станции + индикатор плей/стоп в одной строке
 .titleRow {
   display: flex;
@@ -224,6 +241,131 @@
   white-space: nowrap;
 
   @include typography.h3;
+}
+
+// развёрнутая станция: панель на весь экран — как отдельная страница,
+// перекрывает список (z-index ниже шапки, чтобы меню «⋮» работало);
+// клик по панели разворачивает, Esc / кнопка «collapse» сворачивает
+.--expanded {
+  // начинаемся ниже шапки (высота шапки ~56px): иначе первый ряд уезжает
+  // под неё — круг play обрезается
+  position: fixed;
+  top: 56px;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 95;
+  flex-direction: column;
+  align-items: flex-start;
+  align-content: flex-start;
+  overflow-y: auto;
+  gap: 6px;
+  // больше воздуха, чем в компактной плашке
+  padding: 14px 20px 28px;
+
+  @media #{main.$mob} {
+    padding: main.vwMax(14px) main.vwMax(16px) calc(main.vwMax(20px) + env(safe-area-inset-bottom, 0px));
+  }
+
+  // развёрнутый заголовок крупнее; play и звезда дублируются в строку
+  // названия (на местах, как в свёрнутой), отдельные обёртки скрыты
+  .player,
+  .actions {
+    display: none;
+  }
+
+  .titleRow {
+    flex-wrap: nowrap;
+  }
+
+  .title {
+    font-size: 28px;
+
+    @media #{main.$mob} {
+      font-size: main.vwMax(22px);
+    }
+  }
+
+  // звезда лайка — в самом краю строки названия
+  .titleLike {
+    margin-left: auto;
+  }
+
+  // строка меты — ПОД названием станции (выровнена с ним, справа от play)
+  .sub {
+    padding-left: 52px; // 46px playCircle + 6px gap
+
+    @media #{main.$mob} {
+      padding-left: calc(main.vwMax(38px) + 6px);
+    }
+  }
+
+  // кнопка сворачивания — справа от названия
+  .collapseBtn {
+    flex: none;
+    margin-left: auto;
+    background: none;
+    border: 0;
+    padding: 4px;
+    font-size: 18px;
+    color: var(--item-color);
+    opacity: 0.6;
+    cursor: pointer;
+
+    &:hover {
+      opacity: 1;
+    }
+  }
+
+  // уникальное описание станции: читаемый текст для пользователя
+  // уникальное описание станции — только в развёрнутом виде
+  // (в свёрнутой панели его нет)
+  .description {
+    margin: 8px 0 0;
+    max-width: 640px;
+    font-size: 13.2px;
+    line-height: 1.55;
+    color: var(--item-color);
+    opacity: 0.85;
+
+    @media #{main.$mob} {
+      font-size: main.vwMax(12px);
+    }
+  }
+
+  // статистика: сетка 2xN — подпись сверху, значение крупнее
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(120px, 1fr));
+    gap: 10px 18px;
+    margin-top: 14px;
+    width: 100%;
+    max-width: 480px;
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px;
+    background-color: var(--bg-color);
+    border-radius: 8px;
+  }
+
+  .statLabel {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--item-color);
+    opacity: 0.5;
+  }
+
+  .statValue {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--current-color);
+  }
 }
 
 .error {
