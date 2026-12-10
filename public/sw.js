@@ -6,7 +6,7 @@
  *  - прочие same-origin        -> network-first с таймаутом (медленная сеть → кэш)
  *  - cross-origin (аудио-стримы, GTM) -> не кэшируется вообще
  */
-const CACHE_NAME = 'nradio-v5'; // v5: навигация — stale-while-revalidate (мгновенная отдача из кэша)
+const CACHE_NAME = 'nradio-v6'; // v6: навигация только для страниц приложения (sitemap.xml и пр. — мимо SW)
 const PRECACHE_URLS = ['/', '/manifest.webmanifest'];
 // сколько ждём сеть для НЕ-навигационных запросов при наличии кэша
 const NETWORK_TIMEOUT = 2500;
@@ -39,7 +39,14 @@ self.addEventListener('fetch', (event) => {
   // cross-origin (аудио-стримы, GTM и пр.) - мимо кэша
   if (url.origin !== self.location.origin) return;
 
+  // навигация обрабатывается только для СТРАНИЦ приложения; служебные
+  // файлы (sitemap.xml, robots.txt, ...) — мимо SW: браузер должен
+  // показать сам файл, а не HTML радио (иначе клиент дописывал ?station=)
+  const isPageRoute =
+    url.pathname === '/' || url.pathname === '/station' || url.pathname.startsWith('/station/');
+
   if (request.mode === 'navigate') {
+    if (!isPageRoute) return;
     // обновление запускаем синхронно (waitUntil валиден в обработчике),
     // ответ формируем отдельно — из кэша, не дожидаясь сети
     const update = refreshCache(request);
