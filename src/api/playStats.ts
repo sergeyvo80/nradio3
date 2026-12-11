@@ -17,6 +17,9 @@ export interface PlayStat {
   lastPlayed: number;
   lastAdded?: number;
   playTimeMin: number;
+  /** с какого момента идёт ТЕКУЩЕЕ прослушивание (epoch ms);
+      задан — станция «считается играющей», очищается на стопе */
+  listeningSince?: number;
 }
 
 type PlayStats = Record<string, PlayStat>;
@@ -27,6 +30,7 @@ const normalize = (raw: Partial<PlayStat> & { count?: number } | undefined): Pla
   lastPlayed: raw?.lastPlayed ?? 0,
   lastAdded: raw?.lastAdded,
   playTimeMin: raw?.playTimeMin ?? 0,
+  listeningSince: raw?.listeningSince,
 });
 
 export const getPlayStats = (): PlayStats => {
@@ -41,15 +45,15 @@ export const getPlayStats = (): PlayStats => {
 export const getPlayStat = (slug: string): PlayStat =>
   getPlayStats()[slug] || { playCount: 0, lastPlayed: 0, playTimeMin: 0 };
 
-// ЖИВАЯ статистика: то, что в хранилище + текущий незакрытый отрезок
-// прослушивания (если таймер активен для этого слага). Для интерфейса —
-// «время эфира» растёт на экране, не дожидаясь минутной записи
+// ЖИВАЯ статистика: хранимые минуты + время с listeningSince (если станция
+// «играет» по хранилищу). Работает даже если таймеры вкладки замерли:
+// при пробуждении страницы время досчитается по датам, а не по тикам
 export const getLiveStat = (slug: string): PlayStat => {
   const stat = getPlayStat(slug);
-  if (activeTimer && activeTimer.slug === slug) {
-    const elapsedMin = (Date.now() - activeTimer.startedAt) / 60000;
+  if (stat.listeningSince) {
+    const elapsedMin = (Date.now() - stat.listeningSince) / 60000;
     if (elapsedMin > 0) stat.playTimeMin += elapsedMin;
-    stat.lastPlayed = Math.max(stat.lastPlayed, activeTimer.startedAt);
+    stat.lastPlayed = Math.max(stat.lastPlayed, stat.listeningSince);
   }
   return stat;
 };
@@ -79,10 +83,17 @@ export const recordPlay = (slug: string): PlayStat => {
 // Playing) — так тик не переживает умершие потоки
 let activeTimer: { slug: string; startedAt: number } | null = null;
 
-// звук пошёл — начинаем копить время станции
+// звук пошёл — начинаем копить время станции: listeningSince пишется
+// В ХРАНИЛИЩЕ, поэтому время честно досчитается даже если таймеры
+// вкладки замерли (телефон в фоне) и тик не стрелял
 export const startPlayTimer = (slug: string): void => {
   stopPlayTimer();
   activeTimer = { slug, startedAt: Date.now() };
+  const stats = getPlayStats();
+  const stat = normalize(stats[slug]);
+  stat.listeningSince = activeTimer.startedAt;
+  stats[slug] = stat;
+  setLocalStorage(PLAY_STATS_KEY, stats);
 };
 
 // минутный тик: сбрасывает накопленный отрезок в playTimeMin
@@ -97,20 +108,33 @@ export const tickPlayTimer = (slug: string): void => {
   const stat = normalize(stats[slug]);
   stat.playTimeMin += elapsedMin;
   stat.lastPlayed = now;
+  stat.listeningSince = now; // точка отсчёта живого остатка сдвинулась
+  stats[slug] = stat;
+  setLocalStorage(PLAY_STATS_KEY, stats);
+};
+
+// снять флаг «играет» без записи минут (устаревший listeningSince после
+// убитой вкладки/телефона — иначе время текло бы вхолостую)
+export const clearListeningFlag = (slug: string): void => {
+  const stats = getPlayStats();
+  if (!stats[slug]?.listeningSince) return;
+  const stat = normalize(stats[slug]);
+  stat.listeningSince = undefined;
   stats[slug] = stat;
   setLocalStorage(PLAY_STATS_KEY, stats);
 };
 
 // звук остановился (пауза, смена станции, уход) — сбрасываем накопленное
+// и снимаем флаг «играет»
 export const stopPlayTimer = (): void => {
   if (!activeTimer) return;
   const { slug, startedAt } = activeTimer;
   activeTimer = null;
   const elapsedMin = (Date.now() - startedAt) / 60000;
-  if (elapsedMin <= 0) return;
   const stats = getPlayStats();
   const stat = normalize(stats[slug]);
-  stat.playTimeMin += elapsedMin;
+  stat.playTimeMin += Math.max(0, elapsedMin);
+  stat.listeningSince = undefined;
   stats[slug] = stat;
   setLocalStorage(PLAY_STATS_KEY, stats);
 };

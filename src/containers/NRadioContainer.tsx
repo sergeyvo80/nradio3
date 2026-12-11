@@ -13,7 +13,7 @@ import { META_TITLE } from '@/constants/meta';
 import { getDisplayTitle } from '@/utils/getStationSource';
 import { initTheme } from '@/theme/theme';
 import { hideSplash } from '@/api/splash';
-import { recordPlay, startPlayTimer, stopPlayTimer, tickPlayTimer } from '@/api/playStats';
+import { clearListeningFlag, recordPlay, startPlayTimer, stopPlayTimer, tickPlayTimer } from '@/api/playStats';
 import { getVisualizerAudio, resumeVisualizer, probeCorsStream, visualizerContextState, isAnalyserSilent } from '@/api/visualizerEngine';
 
 const LAST_STATION_KEY = 'lastStation';
@@ -304,13 +304,13 @@ const NRadioContainer = ({ slug }: Props) => {
   }, []);
 
   // статистика времени проигрывания: единая точка истины — СОСТОЯНИЕ
-  // Playing. Играет: таймер копит минуты + минутный тик обновляет
-  // lastPlayed. Любое другое состояние (пауза, смена станции, ошибка
-  // потока) — flush накопленного. Так lastPlayed не замерзает и минуты
-  // не капают у молчащего плеера
+  // Playing. Играет: listeningSince пишется в ХРАНИЛИЩЕ (время досчитается
+  // даже если таймеры вкладки замерли в фоне) + минутный тик обновляет
+  // lastPlayed. Любое другое состояние — flush и снятие флага «играет»
   useEffect(() => {
     if (playerState !== PlayerStateEnum.Playing) {
       stopPlayTimer();
+      clearListeningFlag(station.slug);
       return undefined;
     }
     startPlayTimer(station.slug);
@@ -321,27 +321,16 @@ const NRadioContainer = ({ slug }: Props) => {
     };
   }, [playerState, station.slug]);
 
-  // уход со страницы/размонтирование: сбрасываем накопленное playTimeMin.
-  // Телефонный PWA в фоне: beforeunload может не сработать — flush по
-  // visibilitychange (скрыли), а при возврате таймер заводится заново,
-  // если звук всё ещё играет
+  // закрытие страницы/размонтирование: flush накопленного (listeningSince
+  // корректно переживёт фон — таймеры не нужны для досчёта)
   useEffect(() => {
     const flush = () => stopPlayTimer();
-    const onVisibility = () => {
-      if (document.visibilityState === 'hidden') {
-        flush();
-      } else if (playerState === PlayerStateEnum.Playing) {
-        startPlayTimer(station.slug);
-      }
-    };
     window.addEventListener('beforeunload', flush);
-    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       window.removeEventListener('beforeunload', flush);
-      document.removeEventListener('visibilitychange', onVisibility);
       stopPlayTimer();
     };
-  }, [playerState, station]);
+  }, []);
 
   // запуск: URL имеет приоритет (глубокая ссылка), затем восстановление последней
   // воспроизводимой станции из localStorage — она же отражается в адресе.
