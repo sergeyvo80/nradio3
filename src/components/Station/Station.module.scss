@@ -89,6 +89,8 @@
   font-size: 13.2px;
   font-weight: 500;
   color: var(--positive-color);
+  // поднята к названию — зазор как в списке (-4px)
+  margin-top: -4px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -170,6 +172,12 @@
   }
 }
 
+// в развёрнутом виде радио — ТРЕТЬЯ строка (под строкой меты):
+// колонка .txt уже выровнена с названием, дополнительный отступ не нужен
+.--expanded .source {
+  display: block;
+}
+
 // иконка земли ПЕРЕД названием радио — как в списке (0.7em от строки);
 // бледнее источника (0.5), по наведению ссылки — акцент
 .website {
@@ -202,17 +210,18 @@
 .actions {
   display: flex;
   align-items: center;
-  gap: 14px;
+  // зазор между «развернуть» и звездой: 14 -> 11.2px (-20%)
+  gap: 11.2px;
 }
 
 // иконка «развернуть» в панели станции: приглушённая, у звезды;
-// по клику — панель станции на весь экран
+// по клику — панель станции на весь экран; размер +50% (13 -> 19.5px)
 .expandBtn {
   flex: none;
   background: none;
   border: 0;
   padding: 4px;
-  font-size: 13px;
+  font-size: 19.5px;
   color: var(--item-color);
   opacity: 0.45;
   cursor: pointer;
@@ -267,11 +276,42 @@
     padding: main.vwMax(14px) main.vwMax(16px) calc(main.vwMax(20px) + env(safe-area-inset-bottom, 0px));
   }
 
-  // развёрнутый заголовок крупнее; play и звезда дублируются в строку
-  // названия (на местах, как в свёрнутой), отдельные обёртки скрыты
-  .player,
+  // развёрнутый заголовок крупнее; верхний ряд: play слева, название справа —
+  // позиция кнопки как в свёрнутой панели (вертикальный центр двух строк);
+  // отдельная обёртка .actions скрыта — звезда в строке названия
   .actions {
     display: none;
+  }
+
+  // верхний ряд развёрнутой станции: play + название/мета;
+  // кнопка play — по ВЕРХНЕЙ части трёх строк (название, мета, радио)
+  .expandedTop {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    width: 100%;
+    min-width: 0;
+
+    .txt {
+      flex: 1;
+      min-width: 0;
+    }
+
+    // вторая строка (мета) поднята к названию — зазор как в списке (-4px)
+    .sub {
+      margin-top: -4px;
+    }
+
+    // верх кнопки play — по верху ПЕРВОЙ БУКВЫ названия (чернила глифа
+    // «B»): строка h3 имеет полуторный line-height, поэтому кнопка
+    // сдвинута на суммарный зазор (5 + 5.8px)
+    .playCircle {
+      margin-top: 10.8px;
+
+      @media #{main.$mob} {
+        margin-top: main.vwMax(8px);
+      }
+    }
   }
 
   .titleRow {
@@ -286,28 +326,21 @@
     }
   }
 
-  // звезда лайка — в самом краю строки названия
+  // звезда лайка — сразу после кнопки сворачивания
   .titleLike {
-    margin-left: auto;
+    margin-left: 0;
   }
 
-  // строка меты — ПОД названием станции (выровнена с ним, справа от play)
-  .sub {
-    padding-left: 52px; // 46px playCircle + 6px gap
-
-    @media #{main.$mob} {
-      padding-left: calc(main.vwMax(38px) + 6px);
-    }
-  }
-
-  // кнопка сворачивания — справа от названия
+  // кнопка сворачивания и звезда — рядом, в правом краю строки:
+  // auto-margin только у сворачивания, звезда прижимается следом;
+  // размер сворачивания +20% (18 -> 21.6px)
   .collapseBtn {
     flex: none;
     margin-left: auto;
     background: none;
     border: 0;
     padding: 4px;
-    font-size: 18px;
+    font-size: 21.6px;
     color: var(--item-color);
     opacity: 0.6;
     cursor: pointer;
