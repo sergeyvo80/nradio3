@@ -78,13 +78,17 @@ const Station = memo(({
   // Play/Pause — переходные состояния: крутим спиннер и не даём кликать
   const loading = playerState === PlayerStateEnum.Play || playerState === PlayerStateEnum.Pause;
 
-  // время проигрывания — ЦЕЛЫЕ минуты без дробей: «0 мин» → «1 мин» →
-  // «5 мин», потом «1 ч 5 мин» (обновление живое, раз в 5 с)
+  // время проигрывания — в МИНУТАХ И СЕКУНДАХ, тикает каждые 5 с:
+  // «0:45», «12:05», «1:02:33» (живое обновление из getLiveStat)
   const formatMinutes = (min: number): string => {
-    if (!min) return `0 ${t('min')}`;
-    if (min < 60) return `${Math.floor(min)} ${t('min')}`;
-    const h = Math.floor(min / 60);
-    return `${h} ${t('hours')} ${Math.floor(min - h * 60)} ${t('min')}`;
+    const totalSec = Math.floor((min || 0) * 60);
+    const sec = totalSec % 60;
+    const totalMin = Math.floor(totalSec / 60);
+    const h = Math.floor(totalMin / 60);
+    const mm = String(totalMin % 60).padStart(2, '0');
+    const ss = String(sec).padStart(2, '0');
+    if (h > 0) return `${h}:${mm}:${ss}`;
+    return `${totalMin}:${ss}`;
   };
   const formatDate = (time: number): string =>
     new Date(time).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US', {
@@ -104,23 +108,27 @@ const Station = memo(({
       onClick={expandHandler}
     >
       {/* круглая кнопка play: в развёрнутом виде она в верхнем ряду слева
-          от названия (позиция как в свёрнутой панели: вертикально по центру
-          между названием и строкой меты) */}
+          от названия, а метка «Новая» — ПОД кнопкой (столбик) */}
       <div className={expanded ? styles.expandedTop : styles.player}>
-        <button
-          type="button"
-          className={styles.playCircle}
-          onClick={playing ? onPause : onPlay}
-          disabled={loading}
-          aria-label={playing ? t('pause') : t('play')}
-        >
-          <FontAwesomeIcon
-            icon={loading ? faSpinner : playing ? faPause : faPlay}
-            pulse={loading}
-            className={styles.playIcon}
-            aria-hidden="true"
-          />
-        </button>
+        <div className={expanded ? styles.playerCol : undefined}>
+          <button
+            type="button"
+            className={styles.playCircle}
+            onClick={playing ? onPause : onPlay}
+            disabled={loading}
+            aria-label={playing ? t('pause') : t('play')}
+          >
+            <FontAwesomeIcon
+              icon={loading ? faSpinner : playing ? faPause : faPlay}
+              pulse={loading}
+              className={styles.playIcon}
+              aria-hidden="true"
+            />
+          </button>
+          {expanded && isStationNew(station) && (
+            <span className={styles.newBadge}>{t('newBadge')}</span>
+          )}
+        </div>
         {expanded && (
           <div className={styles.txt}>
             <div className={styles.titleRow}>
@@ -137,7 +145,6 @@ const Station = memo(({
                   <LiveEq variant="player" />
                 </button>
               )}
-              {isStationNew(station) && <span className={styles.newBadge}>{t('newBadge')}</span>}
               {/* кнопка сворачивания и звезда лайка — в краю строки */}
               <button
                 type="button"

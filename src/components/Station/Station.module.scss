@@ -292,6 +292,18 @@
     width: 100%;
     min-width: 0;
 
+    // кнопка play и метка «Новая» — столбиком (метка под кнопкой)
+    .playerCol {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+
+      .newBadge {
+        margin-left: 0;
+      }
+    }
+
     .txt {
       flex: 1;
       min-width: 0;
@@ -320,6 +332,10 @@
 
   .title {
     font-size: 28px;
+    // на узких экранах длинное название переносится на несколько строк
+    // (в свёрнутой плашке остаётся одна строка с многоточием)
+    white-space: normal;
+    word-break: break-word;
 
     @media #{main.$mob} {
       font-size: main.vwMax(22px);
