@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import { getPlayStat, getPlayStats, recordFavoriteAdded, recordPlay, startPlayTimer, stopPlayTimer } from '../api/playStats';
+import { getLiveStat, getPlayStat, getPlayStats, recordFavoriteAdded, recordPlay, startPlayTimer, stopPlayTimer, tickPlayTimer } from '../api/playStats';
 
 describe('playStats', () => {
   beforeEach(() => {
@@ -59,6 +59,93 @@ describe('playStats', () => {
     // после остановки добавились минуты (могут быть и 0, если прошла <1мс,
     // но после ручной записи 1.5 минут минимум столько и останется)
     expect(getPlayStat('a').playTimeMin).toBeGreaterThanOrEqual(1.5);
+  });
+
+  it('lastPlayed обновляется раз в минуту, пока станция играет', () => {
+    jest.useFakeTimers();
+    try {
+      startPlayTimer('a');
+      const before = getPlayStat('a').lastPlayed;
+      jest.advanceTimersByTime(60000); // одна минута прослушивания
+      tickPlayTimer('a'); // минутный тик компонента
+      const stat = getPlayStat('a');
+      expect(stat.lastPlayed).toBeGreaterThan(before);
+      expect(stat.playTimeMin).toBeCloseTo(1, 1); // +1 минута
+      stopPlayTimer();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('getLiveStat добавляет текущий незакрытый отрезок прослушивания', () => {
+    jest.useFakeTimers();
+    try {
+      startPlayTimer('a');
+      jest.advanceTimersByTime(30000); // полминуты прослушивания
+      const live = getLiveStat('a');
+      expect(live.playTimeMin).toBeCloseTo(0.5, 1);
+      expect(live.lastPlayed).toBeGreaterThan(0);
+      stopPlayTimer();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('5-минутный тест: 5 минут прослушивания = 5 целых минут и 5 обновлений lastPlayed', () => {
+    jest.useFakeTimers();
+    try {
+      recordPlay('a'); // старт: playCount 1, lastPlayed t0
+      startPlayTimer('a');
+      const t0 = getPlayStat('a').lastPlayed;
+
+      let updates = 0;
+      let lastSeen = t0;
+      for (let i = 0; i < 5; i += 1) {
+        jest.advanceTimersByTime(60000); // одна минута
+        tickPlayTimer('a');             // минутный тик компонента
+        const stat = getPlayStat('a');
+        if (stat.lastPlayed > lastSeen) updates += 1;
+        lastSeen = stat.lastPlayed;
+      }
+
+      // 5 минут = ровно 5 целых минут в хранилище (плюс хвост < 1с)
+      const final = getPlayStat('a');
+      expect(final.playTimeMin).toBeGreaterThanOrEqual(5);
+      expect(final.playTimeMin).toBeLessThan(5.1);
+      // lastPlayed обновлялся на каждом минутном тике (5 раз)
+      expect(updates).toBe(5);
+      expect(final.lastPlayed).toBeGreaterThan(t0);
+      stopPlayTimer();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('тик чужого слага не пишет, активного — пишет', () => {
+    jest.useFakeTimers();
+    try {
+      startPlayTimer('a');
+      jest.advanceTimersByTime(30000);
+      tickPlayTimer('b'); // чужой slug — игнор
+      expect(getPlayStat('b').playTimeMin).toBe(0);
+      tickPlayTimer('a'); // свой — пишет полминуты
+      expect(getPlayStat('a').playTimeMin).toBeCloseTo(0.5, 1);
+      stopPlayTimer();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('отображение: целые минуты без дробей', () => {
+    // форматMinutes живёт в компоненте; здесь проверяем источник —
+    // дробные минуты хранилища попадают на экран через Math.floor
+    // (0.9 мин -> «0 мин», 5.2 -> «5 мин»); сами минуты:
+    window.localStorage.setItem('playStats', JSON.stringify({
+      half: { playCount: 1, lastPlayed: 1, playTimeMin: 0.9 },
+      five: { playCount: 1, lastPlayed: 1, playTimeMin: 5.2 },
+    }));
+    expect(Math.floor(getPlayStat('half').playTimeMin)).toBe(0);
+    expect(Math.floor(getPlayStat('five').playTimeMin)).toBe(5);
   });
 
   it('stopPlayTimer без активного таймера — безопасен', () => {

@@ -13,7 +13,7 @@ import { META_TITLE } from '@/constants/meta';
 import { getDisplayTitle } from '@/utils/getStationSource';
 import { initTheme } from '@/theme/theme';
 import { hideSplash } from '@/api/splash';
-import { recordPlay, startPlayTimer, stopPlayTimer } from '@/api/playStats';
+import { recordPlay, startPlayTimer, stopPlayTimer, tickPlayTimer } from '@/api/playStats';
 import { getVisualizerAudio, resumeVisualizer, probeCorsStream, visualizerContextState, isAnalyserSilent } from '@/api/visualizerEngine';
 
 const LAST_STATION_KEY = 'lastStation';
@@ -121,8 +121,7 @@ const NRadioContainer = ({ slug }: Props) => {
       if (countedTokenRef.current !== token) {
         countedTokenRef.current = token;
         recordPlay(station.slug);
-        // звук реально пошёл — копим playTimeMin этой станции
-        startPlayTimer(station.slug);
+        // минутный тик lastPlayed/playTimeMin ведёт эффект состояния Playing
       }
     };
 
@@ -304,6 +303,24 @@ const NRadioContainer = ({ slug }: Props) => {
     return () => window.clearTimeout(timer);
   }, []);
 
+  // статистика времени проигрывания: единая точка истины — СОСТОЯНИЕ
+  // Playing. Играет: таймер копит минуты + минутный тик обновляет
+  // lastPlayed. Любое другое состояние (пауза, смена станции, ошибка
+  // потока) — flush накопленного. Так lastPlayed не замерзает и минуты
+  // не капают у молчащего плеера
+  useEffect(() => {
+    if (playerState !== PlayerStateEnum.Playing) {
+      stopPlayTimer();
+      return undefined;
+    }
+    startPlayTimer(station.slug);
+    const tick = window.setInterval(() => tickPlayTimer(station.slug), 60000);
+    return () => {
+      window.clearInterval(tick);
+      stopPlayTimer();
+    };
+  }, [playerState, station.slug]);
+
   // уход со страницы/размонтирование: сбрасываем накопленное playTimeMin.
   // Телефонный PWA в фоне: beforeunload может не сработать — flush по
   // visibilitychange (скрыли), а при возврате таймер заводится заново,
@@ -382,10 +399,16 @@ const NRadioContainer = ({ slug }: Props) => {
   }, [station, slug]);
 
   // при смене станции продолжаем играть, если плеер играл ИЛИ грузится:
-  // клик по станции всегда переключает поток и сбрасывает запуск
-  // предыдущей (старый запуск отменяется токеном внутри play())
+  // клик по другой станции переключает поток и сбрасывает запуск
+  // предыдущей (старый запуск отменяется токеном внутри play()).
+  // ЛАЙК играющей станции станции тоже меняет объект station (same slug) —
+  // перезапускать поток и инкрементировать playCount в этом случае нельзя:
+  // перезапускаем только при реальной смене СЛАГА
+  const prevStationSlugRef = useRef<string | null>(null);
   useEffect(() => {
-    if (player && (playerState === PlayerStateEnum.Playing || playerState === PlayerStateEnum.Play)) {
+    const slugChanged = prevStationSlugRef.current !== null && prevStationSlugRef.current !== station.slug;
+    prevStationSlugRef.current = station.slug;
+    if (player && slugChanged && (playerState === PlayerStateEnum.Playing || playerState === PlayerStateEnum.Play)) {
       play();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- реагируем только на смену станции

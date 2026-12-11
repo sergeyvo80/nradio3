@@ -41,6 +41,19 @@ export const getPlayStats = (): PlayStats => {
 export const getPlayStat = (slug: string): PlayStat =>
   getPlayStats()[slug] || { playCount: 0, lastPlayed: 0, playTimeMin: 0 };
 
+// ЖИВАЯ статистика: то, что в хранилище + текущий незакрытый отрезок
+// прослушивания (если таймер активен для этого слага). Для интерфейса —
+// «время эфира» растёт на экране, не дожидаясь минутной записи
+export const getLiveStat = (slug: string): PlayStat => {
+  const stat = getPlayStat(slug);
+  if (activeTimer && activeTimer.slug === slug) {
+    const elapsedMin = (Date.now() - activeTimer.startedAt) / 60000;
+    if (elapsedMin > 0) stat.playTimeMin += elapsedMin;
+    stat.lastPlayed = Math.max(stat.lastPlayed, activeTimer.startedAt);
+  }
+  return stat;
+};
+
 // фиксация добавления в favorites (вызывается из likeMutate при лайке)
 export const recordFavoriteAdded = (slug: string): void => {
   const stats = getPlayStats();
@@ -61,13 +74,31 @@ export const recordPlay = (slug: string): PlayStat => {
   return stat;
 };
 
-// таймер проигрывания: активен один поток за раз (зарагloaded в модуле)
+// таймер проигрывания: активен один поток за раз (хранится в модуле).
+// Интервал минутного тика держит КОМПОНЕНТ (он знает реальное состояние
+// Playing) — так тик не переживает умершие потоки
 let activeTimer: { slug: string; startedAt: number } | null = null;
 
 // звук пошёл — начинаем копить время станции
 export const startPlayTimer = (slug: string): void => {
   stopPlayTimer();
   activeTimer = { slug, startedAt: Date.now() };
+};
+
+// минутный тик: сбрасывает накопленный отрезок в playTimeMin
+// и обновляет lastPlayed — раз в минуту, пока станция играет
+export const tickPlayTimer = (slug: string): void => {
+  if (!activeTimer || activeTimer.slug !== slug) return;
+  const now = Date.now();
+  const elapsedMin = (now - activeTimer.startedAt) / 60000;
+  activeTimer.startedAt = now;
+  if (elapsedMin <= 0) return;
+  const stats = getPlayStats();
+  const stat = normalize(stats[slug]);
+  stat.playTimeMin += elapsedMin;
+  stat.lastPlayed = now;
+  stats[slug] = stat;
+  setLocalStorage(PLAY_STATS_KEY, stats);
 };
 
 // звук остановился (пауза, смена станции, уход) — сбрасываем накопленное

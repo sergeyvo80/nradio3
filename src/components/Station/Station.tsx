@@ -7,7 +7,7 @@ import PlayerStateEnum from '@/types/PlayerStateEnum';
 import getStationSource from '@/utils/getStationSource';
 import getStationDescription from '@/utils/getStationDescription';
 import { isStationNew } from '@/utils/newStations';
-import { getPlayStat, type PlayStat } from '@/api/playStats';
+import { getLiveStat, startPlayTimer, stopPlayTimer, tickPlayTimer, type PlayStat } from '@/api/playStats';
 import useLang from '@/hooks/useLang';
 import LiveEq from '../LiveEq/LiveEq';
 
@@ -42,18 +42,19 @@ const Station = memo(({
     setExpanded(false);
   }, [station.slug]);
   // статистика — пользовательская (localStorage): читаем после монтирования,
-  // чтобы SSR и гидрация не разошлись (SSR рендерит описание без цифр)
+  // чтобы SSR и гидрация не разошлись (SSR рендерит описание без цифр);
+  // ЖИВАЯ версия: включает текущий незакрытый отрезок прослушивания
   const [stats, setStats] = useState<PlayStat | null>(null);
 
   useEffect(() => {
-    setStats(getPlayStat(station.slug));
+    setStats(getLiveStat(station.slug));
   }, [station.slug, playerState]);
 
   // развёрнутый вид: статистика обновляется живьём —
   // время эфира тикает на экране, пока станция играет
   useEffect(() => {
     if (!expanded) return undefined;
-    const timer = window.setInterval(() => setStats(getPlayStat(station.slug)), 5000);
+    const timer = window.setInterval(() => setStats(getLiveStat(station.slug)), 5000);
     return () => window.clearInterval(timer);
   }, [expanded, station.slug]);
 
@@ -77,12 +78,13 @@ const Station = memo(({
   // Play/Pause — переходные состояния: крутим спиннер и не даём кликать
   const loading = playerState === PlayerStateEnum.Play || playerState === PlayerStateEnum.Pause;
 
-  // время проигрывания: «0», «1.5 мин», «1 ч 12 мин»
+  // время проигрывания — ЦЕЛЫЕ минуты без дробей: «0 мин» → «1 мин» →
+  // «5 мин», потом «1 ч 5 мин» (обновление живое, раз в 5 с)
   const formatMinutes = (min: number): string => {
-    if (!min || min < 1) return '0';
-    if (min < 60) return `${Math.round(min * 10) / 10} ${t('min')}`;
+    if (!min) return `0 ${t('min')}`;
+    if (min < 60) return `${Math.floor(min)} ${t('min')}`;
     const h = Math.floor(min / 60);
-    return `${h} ${t('hours')} ${Math.round(min - h * 60)} ${t('min')}`;
+    return `${h} ${t('hours')} ${Math.floor(min - h * 60)} ${t('min')}`;
   };
   const formatDate = (time: number): string =>
     new Date(time).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US', {
