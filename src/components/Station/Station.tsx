@@ -107,10 +107,12 @@ const Station = memo(({
       ].join(' ')}
       onClick={expandHandler}
     >
-      {/* круглая кнопка play: в развёрнутом виде она в верхнем ряду слева
-          от названия, а метка «Новая» — ПОД кнопкой (столбик) */}
-      <div className={expanded ? styles.expandedTop : styles.player}>
-        <div className={expanded ? styles.playerCol : undefined}>
+      {/* верхний ряд: play-столбик + колонка названия/меты/радио —
+          ОДИНАКОВО в обоих видах (кнопка play по центру текстовых строк,
+          как в закрытой панели); в развёрнутом виде описание/статистика —
+          на всю ширину под этим рядом */}
+      <div className={expanded ? styles.expandedTop : styles.topRow}>
+        <div className={styles.player}>
           <button
             type="button"
             className={styles.playCircle}
@@ -125,27 +127,26 @@ const Station = memo(({
               aria-hidden="true"
             />
           </button>
-          {expanded && isStationNew(station) && (
-            <span className={styles.newBadge}>{t('newBadge')}</span>
-          )}
+          {isStationNew(station) && <span className={styles.newBadge}>{t('newBadge')}</span>}
         </div>
-        {expanded && (
-          <div className={styles.txt}>
-            <div className={styles.titleRow}>
-              <h2 className={styles.title}>
-                {station.title.replace(/\s*\[[^\]]*\]\s*$/, '')}
-              </h2>
-              {playing && (
-                <button
-                  type="button"
-                  className={styles.eqToggle}
-                  onClick={onPause}
-                  aria-label={t('pause')}
-                >
-                  <LiveEq variant="player" />
-                </button>
-              )}
-              {/* кнопка сворачивания и звезда лайка — в краю строки */}
+
+        <div className={styles.txt}>
+          <div className={styles.titleRow}>
+            <h2 className={styles.title}>
+              {station.title.replace(/\s*\[[^\]]*\]\s*$/, '')}
+            </h2>
+            {playing && (
+              <button
+                type="button"
+                className={styles.eqToggle}
+                onClick={onPause}
+                aria-label={t('pause')}
+              >
+                <LiveEq variant="player" />
+              </button>
+            )}
+            {/* кнопка сворачивания и звезда лайка — только в развёрнутом виде */}
+            {expanded && (
               <button
                 type="button"
                 className={styles.collapseBtn}
@@ -154,6 +155,8 @@ const Station = memo(({
               >
                 <FontAwesomeIcon icon={faChevronDown} aria-hidden="true" />
               </button>
+            )}
+            {expanded && (
               <button
                 type="button"
                 className={`iconButton ${styles.likeButton} ${styles.titleLike}`}
@@ -163,105 +166,32 @@ const Station = memo(({
               >
                 <FontAwesomeIcon icon={faStar} className={styles.like} aria-hidden="true" />
               </button>
-            </div>
-            {/* строка меты: битрейт + теги (радио переезжает на третью строку) */}
-            <div className={styles.sub}>
-              {station.bitrate ? `${station.bitrate}k` : ''}
-              {station.tags.length > 0 && ` · ${station.tags.join(' · ')}`}
-            </div>
-            {/* название радио с иконкой — ТРЕТЬЯ строка, целиком ссылка
-                на сайт станции, новое окно */}
-            {getStationSource(station) !== 'local' && (
-              <a
-                href={station.website}
-                target="_blank"
-                rel="noreferrer"
-                className={styles.source}
-                aria-label={station.website}
-              >
-                <FontAwesomeIcon icon={faEarthAmericas} className={styles.website} aria-hidden="true" />
-                {getStationSource(station)}
-              </a>
             )}
           </div>
-        )}
-      </div>
-
-      {expanded ? (
-        <>
-          {/* описание и статистика — на полную ширину под верхней строкой */}
-          <p className={styles.description}>{getStationDescription(station)}</p>
-          {stats && (
-            <div className={styles.stats}>
-              <div className={styles.stat}>
-                <span className={styles.statLabel}>{t('statPlays')}</span>
-                <span className={styles.statValue}>{stats.playCount}</span>
-              </div>
-              <div className={styles.stat}>
-                <span className={styles.statLabel}>{t('statTime')}</span>
-                <span className={styles.statValue}>{formatMinutes(stats.playTimeMin)}</span>
-              </div>
-              {stats.lastAdded && (
-                <div className={styles.stat}>
-                  <span className={styles.statLabel}>{t('statAdded')}</span>
-                  <span className={styles.statValue}>{formatDate(stats.lastAdded)}</span>
-                </div>
-              )}
-              {stats.lastPlayed ? (
-                <div className={styles.stat}>
-                  <span className={styles.statLabel}>{t('statLastPlay')}</span>
-                  <span className={styles.statValue}>{formatDate(stats.lastPlayed)}</span>
-                </div>
-              ) : null}
-            </div>
-          )}
-        </>
-      ) : (
-        <>
-          <div className={styles.txt}>
-            {/* название станции + индикатор в ОДНОЙ строке: играет —
-                эквалайзер (клик останавливает поток), не играет — пустота
-                (запуск — только круглой кнопкой play слева); бейдж «Новая» —
-                после названия и эквалайзера */}
-            <div className={styles.titleRow}>
-              <h2 className={styles.title}>
-                {station.title.replace(/\s*\[[^\]]*\]\s*$/, '')}
-              </h2>
-              {playing && (
-                <button
-                  type="button"
-                  className={styles.eqToggle}
-                  onClick={onPause}
-                  aria-label={t('pause')}
-                >
-                  <LiveEq variant="player" />
-                </button>
-              )}
-              {isStationNew(station) && <span className={styles.newBadge}>{t('newBadge')}</span>}
-            </div>
-            {/* строка меты: битрейт + теги + название радио с иконкой —
-                всё в одной строке (как в списке); радио — целиком ссылка
-                на сайт станции, новое окно */}
-            <div className={styles.sub}>
-              {station.bitrate ? `${station.bitrate}k` : ''}
-              {station.tags.length > 0 && ` · ${station.tags.join(' · ')}`}
-              {getStationSource(station) !== 'local' && (
-                <a
-                  href={station.website}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={styles.source}
-                  aria-label={station.website}
-                >
-                  <FontAwesomeIcon icon={faEarthAmericas} className={styles.website} aria-hidden="true" />
-                  {getStationSource(station)}
-                </a>
-              )}
-            </div>
+          {/* строка меты: битрейт + теги (радио — третьей строкой) */}
+          <div className={styles.sub}>
+            {station.bitrate ? `${station.bitrate}k` : ''}
+            {station.tags.length > 0 && ` · ${station.tags.join(' · ')}`}
           </div>
+          {/* название радио с иконкой — третьей строкой, целиком ссылка
+              на сайт станции, новое окно */}
+          {getStationSource(station) !== 'local' && (
+            <a
+              href={station.website}
+              target="_blank"
+              rel="noreferrer"
+              className={styles.source}
+              aria-label={station.website}
+            >
+              <FontAwesomeIcon icon={faEarthAmericas} className={styles.website} aria-hidden="true" />
+              {getStationSource(station)}
+            </a>
+          )}
+        </div>
 
+        {/* иконка развернуть + звезда лайка — только в свёрнутой панели */}
+        {!expanded && (
           <div className={styles.actions}>
-            {/* иконка развернуть: панель станции на весь экран */}
             <button
               type="button"
               className={styles.expandBtn}
@@ -280,7 +210,36 @@ const Station = memo(({
               <FontAwesomeIcon icon={faStar} className={styles.like} aria-hidden="true" />
             </button>
           </div>
-        </>
+        )}
+      </div>
+
+      {/* уникальное описание и статистика — на всю ширину под верхним рядом */}
+      {expanded && (
+        <p className={styles.description}>{getStationDescription(station)}</p>
+      )}
+      {expanded && stats && (
+        <div className={styles.stats}>
+          <div className={styles.stat}>
+            <span className={styles.statLabel}>{t('statPlays')}</span>
+            <span className={styles.statValue}>{stats.playCount}</span>
+          </div>
+          <div className={styles.stat}>
+            <span className={styles.statLabel}>{t('statTime')}</span>
+            <span className={styles.statValue}>{formatMinutes(stats.playTimeMin)}</span>
+          </div>
+          {stats.lastAdded && (
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>{t('statAdded')}</span>
+              <span className={styles.statValue}>{formatDate(stats.lastAdded)}</span>
+            </div>
+          )}
+          {stats.lastPlayed ? (
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>{t('statLastPlay')}</span>
+              <span className={styles.statValue}>{formatDate(stats.lastPlayed)}</span>
+            </div>
+          ) : null}
+        </div>
       )}
 
       {error !== undefined && <div className={styles.error}>Error: {error}</div>}
