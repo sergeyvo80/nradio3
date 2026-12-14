@@ -42,7 +42,7 @@
   // мобильный отступ масштабируется РОВНО как vwMax-заголовок (18px):
   // calc(размер * 7.5/24) — пропорция сохраняется на любой ширине
   .playCircle {
-    margin-top: 7.5px;
+    margin-top: -10px;
 
     @media #{main.$mob} {
       margin-top: calc(main.vwMax(18px) * 0.3125);

@@ -51,10 +51,12 @@ const Station = memo(({
   }, [station.slug, playerState]);
 
   // развёрнутый вид: статистика обновляется живьём —
-  // время эфира тикает на экране, пока станция играет
+  // время эфира тикает НА ЭКРАНЕ посекундно, пока станция играет:
+  // getLiveStat дешёвый (чтение localStorage + арифметика), рендерится
+  // только панель станции — тормозов нет
   useEffect(() => {
     if (!expanded) return undefined;
-    const timer = window.setInterval(() => setStats(getLiveStat(station.slug)), 5000);
+    const timer = window.setInterval(() => setStats(getLiveStat(station.slug)), 1000);
     return () => window.clearInterval(timer);
   }, [expanded, station.slug]);
 

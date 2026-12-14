@@ -32,7 +32,7 @@ export type ModeRenderer = (
 // Все режимы цветные; для wave дополнительно вернули монохромную волну
 // (фирменная синусоида компактной панели — она дефолт и сброс после
 // выхода из фуллскрина)
-export const MODES = ['bars', 'wave', 'aurora', 'ridges', 'pulse', 'orbs', 'vu'] as const;
+export const MODES = ['bars', 'wave', 'aurora', 'ridges', 'pulse', 'orbs', 'vu', 'tree'] as const;
 export type Mode = (typeof MODES)[number];
 
 export interface Step {
@@ -389,5 +389,144 @@ export const createVU = (): ModeRenderer => {
       ctx.fill();
       ctx.globalAlpha = 1;
     });
+  };
+};
+
+// «Tree»: новогодняя ёлка с гирляндами. Контур елки из трёх ярусов
+// веток, ствол; гирлянды — огни на ветках, мигающие в такт частотным
+// полосам (бас качает нижние ярусы, верха — верхушку и звезду);
+// падающий снег на фоне. Звезда на верхушке пульсирует энергии верхов
+export const createTree = (): ModeRenderer => {
+  const BANDS = 24;
+  const vals = new Array(BANDS).fill(0);
+  // конфетти: x, скорость падения, фаза мерцания
+  const flakes = Array.from({ length: 60 }, (_, i) => ({
+    x: (i * 137) % 100 / 100,
+    speed: 0.02 + ((i * 53) % 40) / 1000,
+    phase: (i * 97) % 628 / 100,
+  }));
+
+  return (ctx, w, h, dpr, t, spectrum) => {
+    // сглаживание полос: спад как в bars
+    for (let i = 0; i < BANDS; i += 1) {
+      const v = spectrum.read(i, BANDS);
+      vals[i] = Math.max(v, vals[i] * 0.9);
+    }
+
+    const cx = w / 2;
+    const groundY = h * 0.88;
+    const treeH = h * 0.62;          // высота кроны от звезды до низа
+    const topY = groundY - treeH;    // верхушка (звезда)
+    const halfW = w * 0.30;          // полуширина кроны у основания
+
+    // --- падающий снег ---
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+    flakes.forEach((f) => {
+      const fy = ((t * 0.00006 * f.speed * 1000 + f.phase) % 1) * groundY;
+      const fx = (f.x + Math.sin(t * 0.0004 + f.phase) * 0.02) * w;
+      ctx.globalAlpha = 0.35;
+      ctx.beginPath();
+      ctx.arc(fx, fy, 1.4 * dpr, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    // --- звезда на верхушке: пульсирует энергией верхов ---
+    const starR = Math.min(w, h) * (0.035 + spectrum.energy(2) * 0.025);
+    const starPulse = Math.sin(t * 0.008) * 0.15 + 1;
+    ctx.save();
+    ctx.translate(cx, topY);
+    ctx.globalAlpha = 0.95;
+    ctx.fillStyle = 'hsl(45 95% 62%)';
+    ctx.beginPath();
+    for (let i = 0; i < 10; i += 1) {
+      const rr = (i % 2 === 0 ? starR : starR * 0.45) * starPulse;
+      const a = -Math.PI / 2 + (i / 10) * Math.PI * 2;
+      const px = Math.cos(a) * rr;
+      const py = Math.sin(a) * rr;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    ctx.globalAlpha = 1;
+
+    // --- крона: три яруса веток (силуэт) ---
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = 'hsl(145 45% 22%)';
+    const tiers = 3;
+    for (let tier = 0; tier < tiers; tier += 1) {
+      const tierTop = topY + (treeH * 0.55 * tier) / tiers;
+      const tierBottom = topY + (treeH * 0.55 * (tier + 1)) / tiers;
+      const tierHalf = (halfW * (tier + 1)) / tiers;
+      // ветка: треугольник с зубчатым низом (провисы веток)
+      ctx.beginPath();
+      ctx.moveTo(cx, tierTop);
+      ctx.lineTo(cx + tierHalf, tierBottom);
+      // зубья низа ветки (провисы)
+      const teeth = 3;
+      for (let k = teeth; k >= 0; k -= 1) {
+        const tx = cx - tierHalf + (tierHalf * 2 * k) / teeth;
+        const ty = tierBottom + (k % 2 === 0 ? 0 : treeH * 0.03);
+        ctx.lineTo(tx, ty);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // --- гирлянды: огни по ярусам, мигают частотными полосами ---
+    const lightR = Math.max(1.6 * dpr, w * 0.007);
+    for (let tier = 0; tier < tiers; tier += 1) {
+      const tierTop = topY + (treeH * 0.55 * tier) / tiers;
+      const tierBottom = topY + (treeH * 0.55 * (tier + 1)) / tiers;
+      const tierHalf = (halfW * (tier + 1)) / tiers;
+      const lights = 6 + tier * 2;
+      for (let k = 0; k < lights; k += 1) {
+        const p = k / (lights - 1);
+        const lx = cx - tierHalf + tierHalf * 2 * p;
+        // дуга гирлянды: провис между краями яруса
+        const sag = Math.sin(p * Math.PI) * treeH * 0.06;
+        const ly = tierTop + (tierBottom - tierTop) * (0.3 + 0.5 * p) + sag;
+        // частотная полоса этого огня: полосы идут снизу вверх по ярусам
+        const band = Math.floor((k / lights) * BANDS);
+        const glow = vals[band] ?? 0;
+        const hue = [0, 120, 45, 190, 300][(tier * 2 + k) % 5]; // красный/зелёный/жёлтый/циан/маджента
+        // свечение
+        ctx.globalAlpha = 0.25 + glow * 0.6;
+        ctx.fillStyle = `hsl(${hue} 90% 60%)`;
+        ctx.beginPath();
+        ctx.arc(lx, ly, lightR * (1.6 + glow * 1.2), 0, Math.PI * 2);
+        ctx.fill();
+        // сам огонь
+        ctx.globalAlpha = 0.75 + glow * 0.25;
+        ctx.fillStyle = `hsl(${hue} 95% ${55 + glow * 25}%)`;
+        ctx.beginPath();
+        ctx.arc(lx, ly, lightR * (0.8 + glow * 0.5), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // --- ствол ---
+    const trunkW = Math.max(4 * dpr, w * 0.03);
+    ctx.globalAlpha = 0.95;
+    ctx.fillStyle = 'hsl(25 40% 30%)';
+    ctx.fillRect(cx - trunkW / 2, groundY - treeH * 0.03, trunkW, h - groundY + treeH * 0.03);
+    ctx.globalAlpha = 1;
+
+    // --- бас качает крону: лёгкое покачивание ширины через энергию баса ---
+    // (уже применено через gирлянды; добавим свечение кроны от баса)
+    const bassGlow = spectrum.energy(0) * 0.25;
+    ctx.globalAlpha = bassGlow * 0.3;
+    ctx.fillStyle = 'hsl(145 60% 40%)';
+    ctx.beginPath();
+    ctx.moveTo(cx, topY + treeH * 0.2);
+    ctx.lineTo(cx + halfW * 0.9, groundY);
+    ctx.lineTo(cx - halfW * 0.9, groundY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 1;
   };
 };
