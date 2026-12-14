@@ -11,7 +11,7 @@ import PlayerStateEnum from '@/types/PlayerStateEnum';
 import useLang from '@/hooks/useLang';
 import { PRODUCT_VERSION, PRODUCT_VERSION_DATE } from '@/constants/version';
 import alignNextDevBadge from '@/utils/alignNextDevBadge';
-import { STEPS, WAVE_MONO_STEP, type Step } from '../Visualizer/modes';
+import { STEPS, type Step } from '../Visualizer/modes';
 
 import styles from './Header.module.scss';
 
@@ -41,8 +41,9 @@ const Header = memo(({ title, playerState }: Props) => {
   }, [isDev]);
 
   // шаг визуализации живёт здесь: клики по логотипу и FMØ циклят его
-  // (моно → цветная для каждого режима) без выхода в фуллскрин
-  const [step, setStep] = useState<Step>(STEPS[WAVE_MONO_STEP]);
+  // (моно → цветная для каждого режима) без выхода в фуллскрин.
+  // Дефолт — новогодняя ёлка (первый шаг)
+  const [step, setStep] = useState<Step>(STEPS[0]);
   const cycleStep = useCallback(
     () => setStep((prev) => STEPS[(STEPS.indexOf(prev) + 1) % STEPS.length]),
     [],

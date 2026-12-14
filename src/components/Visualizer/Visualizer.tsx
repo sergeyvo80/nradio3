@@ -14,7 +14,6 @@ import {
   createRidges,
   createTree,
   createVU,
-  WAVE_MONO_STEP,
   type ModeRenderer,
   type Spectrum,
   type Step,
@@ -169,18 +168,13 @@ const Visualizer = memo(({ playerState, step, onCycle }: Props): React.ReactNode
       const { width: w, height: h } = canvas;
       const { accent, cap, bg } = themeColors();
       const { mode, colorful } = step;
-      const playing = playerState === PlayerStateEnum.Playing;
       const analyserNode = getAnalyser();
 
       ctx2d.clearRect(0, 0, w, h);
 
-      if (!playing) {
-        // пауза/лоадер: плавная синусоида вместо «нулевого» сигнала
-        drawSine(w, h);
-        t += 1;
-        raf = requestAnimationFrame(draw);
-        return;
-      }
+      // пауза/лоадер: режимы продолжают рисовать на псевдо-VU
+      // (живая анимация без потока); фирменная синусоида осталась
+      // только у самого режима wave, когда данные молчат
 
       // режимы из общего Spectrum: спектр читается один раз за кадр,
       // лог-обход + псевдо-VU определены здесь
@@ -396,7 +390,7 @@ const Visualizer = memo(({ playerState, step, onCycle }: Props): React.ReactNode
           type="button"
           className={`iconButton ${styles.expand}`}
           aria-label={t('expand')}
-          onClick={openFull}
+          onClick={(e) => { e.stopPropagation(); openFull(); }}
         >
           <FontAwesomeIcon icon={faExpand} aria-hidden="true" />
         </button>
