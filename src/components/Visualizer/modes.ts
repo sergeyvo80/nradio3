@@ -32,7 +32,7 @@ export type ModeRenderer = (
 // Все режимы цветные; для wave дополнительно вернули монохромную волну
 // (фирменная синусоида компактной панели — она дефолт и сброс после
 // выхода из фуллскрина)
-export const MODES = ['bars', 'wave', 'aurora', 'ridges', 'pulse', 'orbs', 'vu', 'tree'] as const;
+export const MODES = ['bars', 'wave', 'aurora', 'ridges', 'pulse', 'orbs', 'vu', 'tree', 'treewave'] as const;
 export type Mode = (typeof MODES)[number];
 
 export interface Step {
@@ -41,11 +41,12 @@ export interface Step {
 }
 
 export const STEPS: Step[] = [
+  { mode: 'treewave', colorful: true },
   { mode: 'tree', colorful: true },
   { mode: 'bars', colorful: true },
   { mode: 'wave', colorful: false },
   { mode: 'wave', colorful: true },
-  ...MODES.filter((m) => m !== 'bars' && m !== 'wave' && m !== 'tree').map((m) => ({ mode: m, colorful: true })),
+  ...MODES.filter((m) => m !== 'bars' && m !== 'wave' && m !== 'tree' && m !== 'treewave').map((m) => ({ mode: m, colorful: true })),
 ];
 
 // монохромная волна — дефолт компактной панели
@@ -397,6 +398,66 @@ export const createVU = (): ModeRenderer => {
 // веток, ствол; гирлянды — огни на ветках, мигающие в такт частотным
 // полосам (бас качает нижние ярусы, верха — верхушку и звезду);
 // падающий снег на фоне. Звезда на верхушке пульсирует энергии верхов
+// «Ёлка на цветной волне»: радужная огибающая во всю ширину экрана
+// позади, ёлка сверху. Огибающая дышит спектром симметрично (басы в
+// центре, верха по краям), кромки светятся; ёлка — обычный рендер tree.
+export const createTreeWave = (): ModeRenderer => {
+  const tree = createTree();
+
+  return (ctx, w, h, dpr, t, spectrum) => {
+    const bands = 40;
+    const midY = h * 0.52;
+    const unit = Math.min(w, h);
+    const half = (bands - 1) / 2;
+
+    // радужный градиент поперёк экрана (как у цветного осциллоскопа)
+    const grad = ctx.createLinearGradient(0, 0, w, 0);
+    for (let k = 0; k <= 6; k += 1) grad.addColorStop(k / 6, `hsl(${180 + k * 30} 85% 60%)`);
+
+    // амплитуда симметрично от центра: басы качают середину, верха — края
+    const amp = (i: number) => {
+      const dist = Math.abs(i - half) / half;
+      return spectrum.read(Math.floor(dist * half), bands) * h * 0.4;
+    };
+
+    // полупрозрачная заливка огибающей
+    ctx.beginPath();
+    for (let i = 0; i < bands; i += 1) {
+      const x = (i / (bands - 1)) * w;
+      const v = amp(i);
+      if (i === 0) ctx.moveTo(x, midY - v);
+      else ctx.lineTo(x, midY - v);
+    }
+    for (let i = bands - 1; i >= 0; i -= 1) {
+      const x = (i / (bands - 1)) * w;
+      ctx.lineTo(x, midY + amp(i));
+    }
+    ctx.closePath();
+    ctx.globalAlpha = 0.28;
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // светящиеся кромки сверху и снизу
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = Math.max(2 * dpr, unit * 0.01);
+    ctx.lineJoin = 'round';
+    ctx.globalAlpha = 0.9;
+    [-1, 1].forEach((side) => {
+      ctx.beginPath();
+      for (let i = 0; i < bands; i += 1) {
+        const x = (i / (bands - 1)) * w;
+        const v = amp(i) * side;
+        if (i === 0) ctx.moveTo(x, midY - v);
+        else ctx.lineTo(x, midY - v);
+      }
+      ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+
+    tree(ctx, w, h, dpr, t, spectrum);
+  };
+};
+
 const BANDS_ = 24;
 
 export const createTree = (): ModeRenderer => {

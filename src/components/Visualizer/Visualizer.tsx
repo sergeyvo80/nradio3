@@ -13,6 +13,7 @@ import {
   createPulse,
   createRidges,
   createTree,
+  createTreeWave,
   createVU,
   type ModeRenderer,
   type Spectrum,
@@ -112,6 +113,7 @@ const Visualizer = memo(({ playerState, step, onCycle }: Props): React.ReactNode
     const orbs = createOrbs();
     const vu = createVU();
     const tree = createTree();
+    const treeWave = createTreeWave();
 
     // состояние полос: высоты и «пики» (падают медленно, как в Winamp)
     let vals: number[] = [];
@@ -178,14 +180,15 @@ const Visualizer = memo(({ playerState, step, onCycle }: Props): React.ReactNode
 
       // режимы из общего Spectrum: спектр читается один раз за кадр,
       // лог-обход + псевдо-VU определены здесь
-      if (mode === 'aurora' || mode === 'ridges' || mode === 'pulse' || mode === 'orbs' || mode === 'vu' || mode === 'tree') {
+      if (mode === 'aurora' || mode === 'ridges' || mode === 'pulse' || mode === 'orbs' || mode === 'vu' || mode === 'tree' || mode === 'treewave') {
         const renderer: ModeRenderer =
           mode === 'aurora' ? aurora
             : mode === 'ridges' ? ridges
               : mode === 'pulse' ? pulse
                 : mode === 'orbs' ? orbs
                   : mode === 'vu' ? vu
-                    : tree;
+                    : mode === 'treewave' ? treeWave
+                      : tree;
 
         const data = new Uint8Array(analyserNode ? analyserNode.frequencyBinCount : 1024);
         if (analyserNode) analyserNode.getByteFrequencyData(data);
