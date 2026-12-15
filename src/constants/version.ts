@@ -2,5 +2,5 @@
 // дата де.мм.гггг (полный год, дата коммита) — под номером, без скобок.
 // Правило: перед каждым коммитом инкрементить ТРЕТЬЕ число (patch)
 // и обновлять дату (см. skill «Версия продукта» в AGENTS.md).
-export const PRODUCT_VERSION = 'v3.2.54';
-export const PRODUCT_VERSION_DATE = '14.12.2026';
+export const PRODUCT_VERSION = 'v3.2.55';
+export const PRODUCT_VERSION_DATE = '15.12.2026';
