@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEllipsisVertical } from '@fortawesome/free-solid-svg-icons';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
@@ -11,7 +11,8 @@ import PlayerStateEnum from '@/types/PlayerStateEnum';
 import useLang from '@/hooks/useLang';
 import { PRODUCT_VERSION, PRODUCT_VERSION_DATE } from '@/constants/version';
 import alignNextDevBadge from '@/utils/alignNextDevBadge';
-import { STEPS, type Step } from '../Visualizer/modes';
+import { cycleStep, getServerStep, getStep, subscribeStep } from '../Visualizer/stepStore';
+import { useRouter } from 'next/navigation';
 
 import styles from './Header.module.scss';
 
@@ -40,14 +41,18 @@ const Header = memo(({ title, playerState }: Props) => {
     return alignNextDevBadge(devToolsRef.current);
   }, [isDev]);
 
-  // шаг визуализации живёт здесь: клики по логотипу и FMØ циклят его
-  // (моно → цветная для каждого режима) без выхода в фуллскрин.
-  // Дефолт — новогодняя ёлка (первый шаг)
-  const [step, setStep] = useState<Step>(STEPS[0]);
-  const cycleStep = useCallback(
-    () => setStep((prev) => STEPS[(STEPS.indexOf(prev) + 1) % STEPS.length]),
-    [],
-  );
+  // шаг визуализации общий для шапки и копии на странице станции
+  // (stepStore): клики по панели циклят его синхронно
+  const step = useSyncExternalStore(subscribeStep, getStep, getServerStep);
+
+  // логотип и FMØ — возврат на главную: открытая карточка станции
+  // сворачивается (чистит #open и флаг через событие), страница
+  // переключается на /
+  const router = useRouter();
+  const goHome = useCallback(() => {
+    window.dispatchEvent(new CustomEvent('nr-station-collapse'));
+    if (window.location.pathname !== '/') router.push('/');
+  }, [router]);
 
   // бренд «FMØ»: ноль показан глифом Ø (зачёркнутая O из самого шрифта,
   // как в макете) — CSS-линия не нужна. Только в шапке: document.title
@@ -61,12 +66,12 @@ const Header = memo(({ title, playerState }: Props) => {
   return (
     <header className={styles.Header}>
       <div className={styles.logo}>
-        {/* клик по логотипу — сменить визуализацию в компактной панели */}
+        {/* клик по логотипу — возврат на главную (карточка сворачивается) */}
         <button
           type="button"
           className={`iconButton ${styles.logoButton}`}
-          onClick={cycleStep}
-          aria-label={t('switchViz')}
+          onClick={goHome}
+          aria-label={t('home')}
         >
           <div className={styles.logoIcon} aria-hidden="true">
             <span className={styles.logoBar} />
@@ -74,11 +79,11 @@ const Header = memo(({ title, playerState }: Props) => {
             <span className={styles.logoBar} />
           </div>
         </button>
-        {/* клик по FMØ — тоже сменить визуализацию */}
-        {/* клик по FMØ — тоже сменить визуализацию; кнопка внутри h1
-            сохраняет роль heading и даёт честную кнопочную семантику */}
+        {/* клик по FMØ — тоже возврат на главную */}
+        {/* кнопка внутри h1 сохраняет роль heading и даёт честную
+            кнопочную семантику */}
         <h1 className={styles.title}>
-          <button type="button" className={styles.titleButton} onClick={cycleStep} aria-label={t('switchViz')}>
+          <button type="button" className={styles.titleButton} onClick={goHome} aria-label={t('home')}>
             {renderTitle(title)}
           </button>
         </h1>

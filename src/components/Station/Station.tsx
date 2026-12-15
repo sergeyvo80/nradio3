@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useState } from 'react';
+import React, { memo, useEffect, useState, useSyncExternalStore } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronDown, faEarthAmericas, faExpand, faPlay, faPause, faSpinner, faStar } from '@fortawesome/free-solid-svg-icons';
 
@@ -10,6 +10,8 @@ import { isStationNew } from '@/utils/newStations';
 import { getLiveStat, startPlayTimer, stopPlayTimer, tickPlayTimer, type PlayStat } from '@/api/playStats';
 import useLang from '@/hooks/useLang';
 import LiveEq from '../LiveEq/LiveEq';
+import Visualizer from '../Visualizer/Visualizer';
+import { cycleStep, getServerStep, getStep, subscribeStep } from '../Visualizer/stepStore';
 
 import styles from './Station.module.scss';
 
@@ -22,6 +24,24 @@ interface Props {
   error?: string | undefined;
 }
 
+// развёрнутость карточки переживает перезагрузку: флаг в localStorage
+// (рядом с listSort/sectionsCollapsed), применяется при монтировании
+const OPEN_KEY = 'stationOpen';
+
+const setOpenFlag = (open: boolean): void => {
+  try {
+    if (open) localStorage.setItem(OPEN_KEY, '1');
+    else localStorage.removeItem(OPEN_KEY);
+  } catch { /* приватный режим */ }
+};
+
+const isOpenSaved = (): boolean => {
+  try {
+    return localStorage.getItem(OPEN_KEY) === '1';
+  } catch { /* приватный режим */ }
+  return false;
+};
+
 const Station = memo(({
   station,
   playerState,
@@ -33,14 +53,67 @@ const Station = memo(({
   const { t, lang } = useLang();
   const playing = playerState === PlayerStateEnum.Playing;
 
+  // шаг визуализации общий с шапкой (stepStore): клик по копии под
+  // счётчиками циклит режим и в шапке, и здесь; выбор переживает перезагрузку
+  const step = useSyncExternalStore(subscribeStep, getStep, getServerStep);
+
   // развёрнутый вид: панель станции на весь экран (описание + статистика);
   // по умолчанию свёрнуто, разворачивается только кликом по нижней панели;
-  // при смене станции — обратно в свёрнутое
-  const [expanded, setExpanded] = useState(false);
+  // при смене станции — применяем из раута (см. эффект [station.slug])
+  const [expanded, setExpandedState] = useState(false);
+
+  // развёрнутость отражается в рауте: /station/<слаг>#open — панель сразу
+  // развёрнута, свернули — хвост #open убирается. replaceState: без записей
+  // в истории и скачков скролла; статические страницы — запросов нет.
+  // Тот же факт пишется в localStorage — переживает перезагрузку
+  const setExpanded = (open: boolean) => {
+    setExpandedState(open);
+    setOpenFlag(open);
+    try {
+      const url = new URL(window.location.href);
+      if (open && url.hash !== '#open') {
+        url.hash = 'open';
+        window.history.replaceState(null, '', url);
+      } else if (!open && url.hash === '#open') {
+        url.hash = '';
+        window.history.replaceState(null, '', url);
+      }
+    } catch { /* приватный режим */ }
+  };
 
   useEffect(() => {
-    setExpanded(false);
+    // первая загрузка: применяем из раута (#open) или из localStorage —
+    // развёрнутость переживает перезагрузку; при применении из флага хеш
+    // дописывается в адрес, чтобы раут всегда отражал состояние.
+    // Смена станции — из раута
+    setExpanded(window.location.hash === '#open' || isOpenSaved());
+    try {
+      const url = new URL(window.location.href);
+      if (window.location.hash !== '#open' && url.hash) {
+        // чужой/устаревший хвост — чистим
+        window.history.replaceState(null, '', url.pathname + url.search);
+      }
+    } catch { /* приватный режим */ }
   }, [station.slug]);
+
+  // назад/вперёд: браузер сам меняет хеш — панель следует за раутом
+  useEffect(() => {
+    const onHash = () => {
+      const open = window.location.hash === '#open';
+      setExpandedState(open);
+      setOpenFlag(open);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  // логотип/FMØ возвращают на главную: сворачиваем карточку
+  // (setExpanded чистит #open и флаг перезагрузки)
+  useEffect(() => {
+    const onCollapse = () => setExpanded(false);
+    window.addEventListener('nr-station-collapse', onCollapse);
+    return () => window.removeEventListener('nr-station-collapse', onCollapse);
+  }, []);
   // статистика — пользовательская (localStorage): читаем после монтирования,
   // чтобы SSR и гидрация не разошлись (SSR рендерит описание без цифр);
   // ЖИВАЯ версия: включает текущий незакрытый отрезок прослушивания
@@ -241,6 +314,20 @@ const Station = memo(({
               <span className={styles.statValue}>{formatDate(stats.lastPlayed)}</span>
             </div>
           ) : null}
+        </div>
+      )}
+
+      {/* копия визуализатора под счётчиками статистики: широкий гибкий
+          вариант (variant="station"), шаг общий с шапкой — клик циклит
+          в обоих инстансах, кнопка «развернуть» — фуллскрин отсюда */}
+      {expanded && (
+        <div className={styles.vizRow}>
+          <Visualizer
+            playerState={playerState}
+            step={step}
+            onCycle={cycleStep}
+            variant="station"
+          />
         </div>
       )}
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
+import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 
 import NRadio from '../components/NRadio/NRadio';
 
@@ -49,20 +50,25 @@ const stations = [
 describe('Page', () => {
   it('renders a heading', () => {
 
+    // Header использует useRouter (логотип/FMØ ведут на главную) —
+    // в тесте нет App Router, подставляем заглушку
+    const mockRouter = { push: () => {}, replace: () => {}, back: () => {}, forward: () => {}, refresh: () => {}, prefetch: () => {}, bfcacheId: 'test' };
     render(
-      <NRadio
-        title="FM0"
-        stations={stations}
-        station={stations[0]}
-        // error={error}
-        // playerState={playerState}
-        onPlay={() => {}}
-        onPause={() => {}}
-        onLike={() => {}}
-        onNewStationAdd={() => {}}
-        onSelect={() => {}}
-        onDeleteStation={() => {}}
-      />
+      <AppRouterContext.Provider value={mockRouter}>
+        <NRadio
+          title="FM0"
+          stations={stations}
+          station={stations[0]}
+          // error={error}
+          // playerState={playerState}
+          onPlay={() => {}}
+          onPause={() => {}}
+          onLike={() => {}}
+          onNewStationAdd={() => {}}
+          onSelect={() => {}}
+          onDeleteStation={() => {}}
+        />
+      </AppRouterContext.Provider>
     );
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('FMØ');

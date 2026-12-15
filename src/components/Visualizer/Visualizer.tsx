@@ -24,13 +24,16 @@ import styles from './Visualizer.module.scss';
 
 interface Props {
   playerState?: PlayerStateEnum;
-  /** текущий шаг визуализации (моно/цвет попарно) — живёт в Header */
+  /** текущий шаг визуализации — общий для всех инстансов (stepStore) */
   step: Step;
   /** клик в фуллскрине: следующий шаг цикла */
   onCycle: () => void;
+  /** размер инстанса: 'header' — компактная панель шапки,
+      'station' — широкая копия под счётчиками страницы станции */
+  variant?: 'header' | 'station';
 }
 
-const Visualizer = memo(({ playerState, step, onCycle }: Props): React.ReactNode => {
+const Visualizer = memo(({ playerState, step, onCycle, variant = 'header' }: Props): React.ReactNode => {
   const { t } = useLang();
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -361,7 +364,7 @@ const Visualizer = memo(({ playerState, step, onCycle }: Props): React.ReactNode
     <>
       <div
         ref={wrapRef}
-        className={[styles.Visualizer, full ? styles['--full'] : '', overlay ? styles['--overlay'] : ''].join(' ')}
+        className={[styles.Visualizer, full ? styles['--full'] : '', overlay ? styles['--overlay'] : '', variant === 'station' ? styles['--station'] : ''].join(' ')}
         onClick={onWrapClick}
         onKeyDown={(e) => {
           // клавиатура: Enter/Space — как клик (смена режима)
