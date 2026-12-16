@@ -145,18 +145,34 @@ const StationSelectorList = ({
   // Выбранные режимы живут в localStorage('listSort') — переживают
   // перезагрузку; из хранилища принимаются только валидные режимы меню
   const SORT_KEY = 'listSort';
-  const FAV_MODES: SortMode[] = ['lastAdded', 'last', 'most', 'alpha'];
-  const ALL_MODES: SortMode[] = ['default', 'tags', 'last', 'most', 'alpha'];
+  // сортировка по времени эфира — новый дефолт обоих списков (v2 хранилища);
+  // у favorites остаётся «недавно добавленные» как явный пункт меню
+  const FAV_MODES: SortMode[] = ['time', 'lastAdded', 'last', 'most', 'alpha'];
+  const ALL_MODES: SortMode[] = ['default', 'tags', 'time', 'last', 'most', 'alpha'];
   const readSorts = (): { fav: SortMode; all: SortMode } => {
-    const stored = getLocalStorage<{ fav: SortMode; all: SortMode }>(SORT_KEY, { fav: 'lastAdded', all: 'default' })
-      || { fav: 'lastAdded' as SortMode, all: 'default' as SortMode };
+    const stored = getLocalStorage<{ v?: number; fav: SortMode; all: SortMode }>(
+      SORT_KEY,
+      { v: 2, fav: 'time', all: 'time' },
+    ) || { v: 2, fav: 'time' as SortMode, all: 'time' as SortMode };
+    // миграция v1 → v2: в старом хранилище значения-дефолты того времени
+    // (fav 'lastAdded', all 'default') заменяются на новый дефолт 'time';
+    // явные выборы (last/most/alpha/tags) сохраняются
+    if (stored.v !== 2) {
+      const migrated = {
+        v: 2,
+        fav: stored.fav === 'lastAdded' ? 'time' as SortMode : stored.fav,
+        all: stored.all === 'default' ? 'time' as SortMode : stored.all,
+      };
+      setLocalStorage(SORT_KEY, migrated);
+      return migrated;
+    }
     return {
-      fav: FAV_MODES.includes(stored.fav) ? stored.fav : 'lastAdded',
-      all: ALL_MODES.includes(stored.all) ? stored.all : 'default',
+      fav: FAV_MODES.includes(stored.fav) ? stored.fav : 'time',
+      all: ALL_MODES.includes(stored.all) ? stored.all : 'time',
     };
   };
-  const [favSort, setFavSort] = useState<SortMode>('lastAdded');
-  const [allSort, setAllSort] = useState<SortMode>('default');
+  const [favSort, setFavSort] = useState<SortMode>('time');
+  const [allSort, setAllSort] = useState<SortMode>('time');
   const applySort = useCallback((group: 'fav' | 'all', mode: SortMode) => {
     if (group === 'fav') setFavSort(mode);
     else setAllSort(mode);
@@ -263,6 +279,7 @@ const StationSelectorList = ({
   }), [t]);
 
   const sortOptions = useMemo(() => [
+    { id: 'time' as SortMode, label: t('sortTime') },
     { id: 'last' as SortMode, label: t('sortLast') },
     { id: 'most' as SortMode, label: t('sortMost') },
     { id: 'alpha' as SortMode, label: t('sortAlpha') },

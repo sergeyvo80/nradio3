@@ -5,8 +5,8 @@ import { isStationNew, partitionNew } from './newStations';
 // режимы сортировки списков станций (см. StationSelectorList / SortMenu):
 // default — исходный порядок каталога, tags — по первому тегу,
 // last — по последнему проигрыванию, most — по числу проигрываний,
-// alpha — по названию
-export type SortMode = 'default' | 'tags' | 'last' | 'lastAdded' | 'most' | 'alpha';
+// time — по времени эфира (Listening time), alpha — по названию
+export type SortMode = 'default' | 'tags' | 'last' | 'lastAdded' | 'most' | 'time' | 'alpha';
 
 // сравнение по названию — общий tiebreak всех сортировок
 const byTitle = (a: StationInterface, b: StationInterface) => a.title.localeCompare(b.title);
@@ -34,6 +34,11 @@ export const sortStations = (
       return byTitle(a, b);
     }
     if (mode === 'last') return (last(b) - last(a)) || byTitle(a, b);
+    // время эфира (Listening time): суммарные минуты прослушивания
+    if (mode === 'time') {
+      const mins = (s: StationInterface) => stats[s.slug]?.playTimeMin || 0;
+      return (mins(b) - mins(a)) || byTitle(a, b);
+    }
     // «недавно добавленные» в favorites: по lastAdded, без даты — в конец
     if (mode === 'lastAdded') {
       const added = (s: StationInterface) => stats[s.slug]?.lastAdded || 0;
