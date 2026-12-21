@@ -1630,5 +1630,90 @@
       "psytrance"
     ],
     "stream": "https://solid48.streamupsolutions.com/proxy/bglsokon?mp=/=stream"
+  },
+  {
+    "slug": "truskool-breaks",
+    "title": "TruSkool Breaks [TruSkool]",
+    "website": "https://truskoolbreakz.com",
+    "dateAdded": "2026-12-21",
+    "dateUpdated": "2026-12-21",
+    "bitrate": 320,
+    "tags": [
+      "breaks",
+      "breakbeat",
+      "bass"
+    ],
+    "stream": "https://ec2.yesstreaming.net:4450/stream"
+  },
+  {
+    "slug": "breakbeat-ravetrax",
+    "title": "Breakbeat [RaveTrax]",
+    "website": "https://www.ravetrax.com",
+    "dateAdded": "2026-12-21",
+    "dateUpdated": "2026-12-21",
+    "bitrate": 192,
+    "tags": [
+      "breakbeat",
+      "breaks",
+      "rave"
+    ],
+    "stream": "https://stream.ravetrax.com/breaks"
+  },
+  {
+    "slug": "sprawl-rave",
+    "title": "Sprawl Rave [Sprawl FM]",
+    "website": "https://sprawlfm.com",
+    "dateAdded": "2026-12-21",
+    "dateUpdated": "2026-12-21",
+    "bitrate": 128,
+    "tags": [
+      "breakbeat",
+      "rave",
+      "hardcore",
+      "jungle"
+    ],
+    "stream": "https://sprawlfm.com/sprawl-rave"
+  },
+  {
+    "slug": "uk-bass-ukbassradio",
+    "title": "UK Bass [UK Bass Radio]",
+    "website": "https://www.ukbassradio.com",
+    "dateAdded": "2026-12-21",
+    "dateUpdated": "2026-12-21",
+    "bitrate": 192,
+    "tags": [
+      "breaks",
+      "bass",
+      "garage"
+    ],
+    "stream": "https://www.ukbassradio.com/stream"
+  },
+  {
+    "slug": "cyb-radio",
+    "title": "Cyb Radio [cyb.rip]",
+    "website": "https://cyb.rip",
+    "dateAdded": "2026-12-21",
+    "dateUpdated": "2026-12-21",
+    "bitrate": 192,
+    "tags": [
+      "breakbeat",
+      "drumandbass",
+      "jungle",
+      "liquid"
+    ],
+    "stream": "https://cyb.rip/radio/stream"
+  },
+  {
+    "slug": "underground-bass",
+    "title": "Underground Bass [Underground Bass]",
+    "website": "https://undergroundbass.com",
+    "dateAdded": "2026-12-21",
+    "dateUpdated": "2026-12-21",
+    "bitrate": 256,
+    "tags": [
+      "drumandbass",
+      "bass"
+    ],
+    "stream": "https://listen.undergroundbass.com:8804/stream"
   }
 ]
