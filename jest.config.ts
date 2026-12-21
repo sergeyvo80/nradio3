@@ -10,6 +10,9 @@ const createJestConfig = nextJest({
 const customJestConfig = {
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   testEnvironment: 'jsdom',
+  // e2e-спеки Playwright (e2e/*.spec.ts) — не юнит-тесты, играют в
+  // отдельном прогоне `pnpm test:e2e` против прод-сборки
+  testPathIgnorePatterns: ['/node_modules/', '/e2e/'],
 };
 
 // createJestConfig is exported this way to ensure that next/jest can load the Next.js config which is async

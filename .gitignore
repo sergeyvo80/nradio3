@@ -43,3 +43,7 @@ next-env.d.ts
 work
 
 .gigacode/
+
+# playwright
+test-results/
+playwright-report/

@@ -135,8 +135,8 @@ const StationSelectorList = ({
   onPause,
   onDeleteStation,
 }: Props) => {
-  const liked = stations.filter((station) => station.isLiked);
-  const rest = stations.filter((station) => !station.isLiked);
+  const liked = useMemo(() => stations.filter((station) => station.isLiked), [stations]);
+  const rest = useMemo(() => stations.filter((station) => !station.isLiked), [stations]);
   const { t } = useLang();
 
   // сортировки: у каждого списка своя; favorites по умолчанию —
@@ -230,11 +230,21 @@ const StationSelectorList = ({
 
   // живая пересортировка по времени эфира: comparator читает статистику
   // заново, тик раз в 10 с перестраивает список по ходу прослушивания
-  // (перестановки плашек анимируются — FLIP-эффект ниже)
+  // (перестановки плашек анимируются — FLIP-эффект ниже). После загрузки
+  // шрифтов дополнительно тикаем: они рефорфлят список без React, и без
+  // перекалибровки первый тик увидел бы фантомные сдвиги на 1-3 px
   const [sortTick, setSortTick] = useState(0);
   useEffect(() => {
     const timer = window.setInterval(() => setSortTick((t) => t + 1), 10000);
     return () => window.clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    if (typeof document === 'undefined' || !document.fonts) return undefined;
+    let cancelled = false;
+    document.fonts.ready.then(() => {
+      if (!cancelled) setSortTick((t) => t + 1);
+    });
+    return () => { cancelled = true; };
   }, []);
   const closeFilter = useCallback(() => setFilterOpen(null), []);
   const toggleTag = useCallback((group: 'fav' | 'all', tag: string) => {
@@ -273,9 +283,19 @@ const StationSelectorList = ({
   const [freshAll, restAll] = useMemo(() => partitionNew(filtered), [filtered]);
 
   // до гидрации статистика (localStorage) неизвестна серверу — сортируем
-  // без неё, чтобы первый клиентский рендер совпал с SSR
-  const shown = [...freshAll, ...sortStations(restAll, allSort, { ignoreStats: !hydrated })];
-  const likedShown = sortStations(likedFiltered, favSort, { ignoreStats: !hydrated });
+  // без неё, чтобы первый клиентский рендер совпал с SSR.
+  // Сортировка — через memo на ТИКАХ: выбор станции меняет playerState
+  // и статистику (флаш отрезка, listeningSince), но порядок между тиками
+  // не меняется — иначе каждый клик «дёргает» список; живое перемещение
+  // плашек происходит на 10-секундном тике (и тике шрифтов), с анимацией
+  const shown = useMemo(
+    () => [...freshAll, ...sortStations(restAll, allSort, { ignoreStats: !hydrated })],
+    [freshAll, restAll, allSort, hydrated, sortTick],
+  );
+  const likedShown = useMemo(
+    () => sortStations(likedFiltered, favSort, { ignoreStats: !hydrated }),
+    [likedFiltered, favSort, hydrated, sortTick],
+  );
 
   // стабильный объект: не ломает memo у 91 элемента при обычных ре-рендерах
   const labels = useMemo<StationItemLabels>(() => ({
@@ -389,14 +409,16 @@ const StationSelectorList = ({
     </>
   );
 
-  // FLIP-анимация живой пересортировки: снимаем позиции плашек до и после
-  // перестроения списка; сдвинувшиеся плашки едут на новое место плавно
-  // (prefers-reduced-motion — без анимации), после чего скролл
-  // дотягивается до выбранной станции, если её плашка переехала.
-  // Первая пересортировка после гидрации (восстановление сортировки
-  // из localStorage) — БЕЗ анимации и скролла: страница только открылась
+  // FLIP-анимация живой пересортировки: анимируем ТОЛЬКО при реальном
+  // изменении порядка списка (последовательность slug'ов) — переливки
+  // раскладки (шрифты, скроллбар) порядок не меняют и анимации не дают,
+  // как и любые пиксельные сдвиги. Перестановки едут плавно
+  // (prefers-reduced-motion — мгновенно). Первая пересортировка после
+  // гидрации (восстановление сортировки из localStorage) — без анимации:
+  // страница только открылась
   const listRef = useRef<HTMLUListElement>(null);
   const posRef = useRef<Map<string, number>>(new Map());
+  const orderRef = useRef<string[]>([]);
   const hydratedOnceRef = useRef(false);
   useLayoutEffect(() => {
     const ul = listRef.current;
@@ -404,22 +426,32 @@ const StationSelectorList = ({
     // первый перестроенный рендер после гидрации — только замер
     const isHydrateReorder = hydrated && !hydratedOnceRef.current;
     if (isHydrateReorder) hydratedOnceRef.current = true;
+    // первые секунды после загрузки список «устаканивается» (merge
+    // статистики из localStorage, шрифты) — там тоже без анимации,
+    // иначе сразу после открытия страница дёргается
+    const settling = performance.now() < 3000;
     const items = Array.from(ul.querySelectorAll<HTMLElement>('li[data-slug]'));
+    const newOrder = items.map((el) => el.dataset.slug || '');
+    const orderChanged = newOrder.join('|') !== orderRef.current.join('|');
+    orderRef.current = newOrder;
     const prev = posRef.current;
     const moved: Array<{ el: HTMLElement; delta: number }> = [];
     const next = new Map<string, number>();
+    // позиции ОТНОСИТЕЛЬНО ul: инвариантны к скроллу контейнера и окна —
+    // иначе любой скролл между рендерами делает карту устаревшей
+    const ulTop = ul.getBoundingClientRect().top;
     items.forEach((el) => {
-      const top = el.getBoundingClientRect().top;
+      const top = el.getBoundingClientRect().top - ulTop;
       next.set(el.dataset.slug || '', top);
       const old = prev.get(el.dataset.slug || '');
-      if (old !== undefined && Math.abs(top - old) > 1) {
+      if (old !== undefined && Math.abs(top - old) > 12) {
         moved.push({ el, delta: old - top });
       }
     });
     posRef.current = next;
     const reduced = typeof window.matchMedia === 'function'
       && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (moved.length > 0 && !reduced && !isHydrateReorder) {
+    if (orderChanged && moved.length > 0 && !reduced && !isHydrateReorder && !settling) {
       moved.forEach(({ el, delta }) => {
         // из старого места к новому: мгновенный сдвиг + плавный возврат
         el.style.transition = 'none';
@@ -434,14 +466,6 @@ const StationSelectorList = ({
           el.style.transform = '';
         });
       }, 500);
-    }
-    // скролл к выбранной — только если её плашка реально переехала
-    // (и это не первая загрузка)
-    const selectedMoved = moved.find(({ el }) => el.dataset.slug === slug);
-    if (selectedMoved && !isHydrateReorder) {
-      window.setTimeout(() => {
-        selectedMoved.el.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
-      }, moved.length > 0 && !reduced ? 470 : 0);
     }
     return undefined;
   });
