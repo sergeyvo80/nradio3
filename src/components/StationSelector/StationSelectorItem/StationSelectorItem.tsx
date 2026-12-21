@@ -71,6 +71,7 @@ const StationSelectorItem = memo(({
 
   return (
     <li
+      data-slug={station.slug}
       className={[
         styles.StationSelectorItem,
         isCurrent ? styles['--current'] : '',

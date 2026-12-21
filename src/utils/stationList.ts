@@ -34,9 +34,18 @@ export const sortStations = (
       return byTitle(a, b);
     }
     if (mode === 'last') return (last(b) - last(a)) || byTitle(a, b);
-    // время эфира (Listening time): суммарные минуты прослушивания
+    // время эфира (Listening time): накопленные минуты + НЕЗАКРЫТЫЙ
+    // отрезок текущей сессии (listeningSince) — иначе список двигается
+    // только раз в минуту, когда таймер пишет в хранилище
     if (mode === 'time') {
-      const mins = (s: StationInterface) => stats[s.slug]?.playTimeMin || 0;
+      const mins = (s: StationInterface) => {
+        const stat = stats[s.slug];
+        if (!stat) return 0;
+        const live = stat.listeningSince
+          ? Math.max(0, (Date.now() - stat.listeningSince) / 60000)
+          : 0;
+        return (stat.playTimeMin || 0) + live;
+      };
       return (mins(b) - mins(a)) || byTitle(a, b);
     }
     // «недавно добавленные» в favorites: по lastAdded, без даты — в конец

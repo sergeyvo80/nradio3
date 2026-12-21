@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowDownAZ, faChevronDown, faFilter, faTags } from '@fortawesome/free-solid-svg-icons';
 
@@ -227,6 +227,15 @@ const StationSelectorList = ({
     setHydrated(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // живая пересортировка по времени эфира: comparator читает статистику
+  // заново, тик раз в 10 с перестраивает список по ходу прослушивания
+  // (перестановки плашек анимируются — FLIP-эффект ниже)
+  const [sortTick, setSortTick] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setSortTick((t) => t + 1), 10000);
+    return () => window.clearInterval(timer);
+  }, []);
   const closeFilter = useCallback(() => setFilterOpen(null), []);
   const toggleTag = useCallback((group: 'fav' | 'all', tag: string) => {
     const mutate = (prev: string[]) => (prev.includes(tag) ? prev.filter((x) => x !== tag) : [...prev, tag]);
@@ -380,6 +389,63 @@ const StationSelectorList = ({
     </>
   );
 
+  // FLIP-анимация живой пересортировки: снимаем позиции плашек до и после
+  // перестроения списка; сдвинувшиеся плашки едут на новое место плавно
+  // (prefers-reduced-motion — без анимации), после чего скролл
+  // дотягивается до выбранной станции, если её плашка переехала.
+  // Первая пересортировка после гидрации (восстановление сортировки
+  // из localStorage) — БЕЗ анимации и скролла: страница только открылась
+  const listRef = useRef<HTMLUListElement>(null);
+  const posRef = useRef<Map<string, number>>(new Map());
+  const hydratedOnceRef = useRef(false);
+  useLayoutEffect(() => {
+    const ul = listRef.current;
+    if (!ul) return undefined;
+    // первый перестроенный рендер после гидрации — только замер
+    const isHydrateReorder = hydrated && !hydratedOnceRef.current;
+    if (isHydrateReorder) hydratedOnceRef.current = true;
+    const items = Array.from(ul.querySelectorAll<HTMLElement>('li[data-slug]'));
+    const prev = posRef.current;
+    const moved: Array<{ el: HTMLElement; delta: number }> = [];
+    const next = new Map<string, number>();
+    items.forEach((el) => {
+      const top = el.getBoundingClientRect().top;
+      next.set(el.dataset.slug || '', top);
+      const old = prev.get(el.dataset.slug || '');
+      if (old !== undefined && Math.abs(top - old) > 1) {
+        moved.push({ el, delta: old - top });
+      }
+    });
+    posRef.current = next;
+    const reduced = typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (moved.length > 0 && !reduced && !isHydrateReorder) {
+      moved.forEach(({ el, delta }) => {
+        // из старого места к новому: мгновенный сдвиг + плавный возврат
+        el.style.transition = 'none';
+        el.style.transform = `translateY(${delta}px)`;
+        void el.offsetHeight; // force reflow
+        el.style.transition = 'transform 450ms cubic-bezier(0.2, 0.7, 0.3, 1)';
+        el.style.transform = '';
+      });
+      window.setTimeout(() => {
+        moved.forEach(({ el }) => {
+          el.style.transition = '';
+          el.style.transform = '';
+        });
+      }, 500);
+    }
+    // скролл к выбранной — только если её плашка реально переехала
+    // (и это не первая загрузка)
+    const selectedMoved = moved.find(({ el }) => el.dataset.slug === slug);
+    if (selectedMoved && !isHydrateReorder) {
+      window.setTimeout(() => {
+        selectedMoved.el.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+      }, moved.length > 0 && !reduced ? 470 : 0);
+    }
+    return undefined;
+  });
+
   return (
     <>
       {/* подложка на весь экран: клик вне попапа закрывает его */}
@@ -390,7 +456,7 @@ const StationSelectorList = ({
           aria-hidden="true"
         />
       )}
-      <ul className={styles.StationSelectorList}>
+      <ul ref={listRef} className={styles.StationSelectorList}>
         {renderGroup(
           likedShown,
           slug,

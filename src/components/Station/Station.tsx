@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useState, useSyncExternalStore } from 'react';
+import React, { memo, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronDown, faEarthAmericas, faExpand, faPlay, faPause, faSpinner, faStar } from '@fortawesome/free-solid-svg-icons';
 
@@ -81,39 +81,6 @@ const Station = memo(({
     } catch { /* приватный режим */ }
   };
 
-  useEffect(() => {
-    // первая загрузка: применяем из раута (#open) или из localStorage —
-    // развёрнутость переживает перезагрузку; при применении из флага хеш
-    // дописывается в адрес, чтобы раут всегда отражал состояние.
-    // Смена станции — из раута
-    setExpanded(window.location.hash === '#open' || isOpenSaved());
-    try {
-      const url = new URL(window.location.href);
-      if (window.location.hash !== '#open' && url.hash) {
-        // чужой/устаревший хвост — чистим
-        window.history.replaceState(null, '', url.pathname + url.search);
-      }
-    } catch { /* приватный режим */ }
-  }, [station.slug]);
-
-  // назад/вперёд: браузер сам меняет хеш — панель следует за раутом
-  useEffect(() => {
-    const onHash = () => {
-      const open = window.location.hash === '#open';
-      setExpandedState(open);
-      setOpenFlag(open);
-    };
-    window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
-  }, []);
-
-  // логотип/FMØ возвращают на главную: сворачиваем карточку
-  // (setExpanded чистит #open и флаг перезагрузки)
-  useEffect(() => {
-    const onCollapse = () => setExpanded(false);
-    window.addEventListener('nr-station-collapse', onCollapse);
-    return () => window.removeEventListener('nr-station-collapse', onCollapse);
-  }, []);
   // статистика — пользовательская (localStorage): читаем после монтирования,
   // чтобы SSR и гидрация не разошлись (SSR рендерит описание без цифр);
   // ЖИВАЯ версия: включает текущий незакрытый отрезок прослушивания
@@ -123,12 +90,65 @@ const Station = memo(({
     setStats(getLiveStat(station.slug));
   }, [station.slug, playerState]);
 
+  // свежий кадр статистики: вызывается ПЕРЕД разворачиванием панели,
+  // чтобы она сразу показала актуальное время — без «старого» состояния
+  const refreshStats = useCallback(() => {
+    setStats(getLiveStat(station.slug));
+  }, [station.slug]);
+
+  // показываем ТОЛЬКО актуальное: пока панель развёрнута, все четыре
+  // счётчика (время эфира, plays, last played, added) читаются свежими
+  // прямо при рендере — getLiveStat дешёвый (localStorage + арифметика),
+  // «старого» кадра нет ни у одного поля; секундный интервал ниже просто
+  // тикает перерисовку. Свёрнутой панели статистика не видна — там
+  // достаточно состояния (сэрверный рендер совпадает: expanded = false)
+  const liveStats = expanded ? getLiveStat(station.slug) : stats;
+
+  useEffect(() => {
+    // первая загрузка: применяем из раута (#open) или из localStorage —
+    // развёрнутость переживает перезагрузку; при применении из флага хеш
+    // дописывается в адрес, чтобы раут всегда отражал состояние.
+    // Смена станции — из раута
+    const open = window.location.hash === '#open' || isOpenSaved();
+    setExpandedState(open);
+    if (open) refreshStats(); // сразу актуальное время, без старого кадра
+    try {
+      const url = new URL(window.location.href);
+      if (window.location.hash !== '#open' && url.hash) {
+        // чужой/устаревший хвост — чистим
+        window.history.replaceState(null, '', url.pathname + url.search);
+      }
+    } catch { /* приватный режим */ }
+  }, [station.slug, refreshStats]);
+
+  // назад/вперёд: браузер сам меняет хеш — панель следует за раутом
+  useEffect(() => {
+    const onHash = () => {
+      const open = window.location.hash === '#open';
+      setExpandedState(open);
+      setOpenFlag(open);
+      if (open) refreshStats(); // разворот из истории — со свежим временем
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, [refreshStats]);
+
+  // логотип/FMØ возвращают на главную: сворачиваем карточку
+  // (setExpanded чистит #open и флаг перезагрузки)
+  useEffect(() => {
+    const onCollapse = () => setExpanded(false);
+    window.addEventListener('nr-station-collapse', onCollapse);
+    return () => window.removeEventListener('nr-station-collapse', onCollapse);
+  }, []);
+
   // развёрнутый вид: статистика обновляется живьём —
   // время эфира тикает НА ЭКРАНЕ посекундно, пока станция играет:
   // getLiveStat дешёвый (чтение localStorage + арифметика), рендерится
-  // только панель станции — тормозов нет
+  // только панель станции — тормозов нет. Первый кадр при развороте —
+  // сразу актуальный (старое состояние не показываем)
   useEffect(() => {
     if (!expanded) return undefined;
+    setStats(getLiveStat(station.slug));
     const timer = window.setInterval(() => setStats(getLiveStat(station.slug)), 1000);
     return () => window.clearInterval(timer);
   }, [expanded, station.slug]);
@@ -144,9 +164,11 @@ const Station = memo(({
   }, [expanded]);
 
   // клик по панели разворачивает станцию; клики по кнопкам и ссылке
-  // сайта не должны разворачивать
+  // сайта не должны разворачивать. Свежая статистика — в тот же кадр,
+  // что и разворот (React батчит: старого времени видно не будет)
   const expandHandler = (e: React.MouseEvent) => {
     if ((e.target as HTMLElement).closest('button, a')) return;
+    refreshStats();
     setExpanded(true);
   };
 
@@ -270,7 +292,7 @@ const Station = memo(({
             <button
               type="button"
               className={styles.expandBtn}
-              onClick={() => setExpanded(true)}
+              onClick={() => { refreshStats(); setExpanded(true); }}
               aria-label={t('expand')}
             >
               <FontAwesomeIcon icon={faExpand} aria-hidden="true" />
@@ -292,26 +314,26 @@ const Station = memo(({
       {expanded && (
         <p className={styles.description}>{getStationDescription(station)}</p>
       )}
-      {expanded && stats && (
+      {expanded && liveStats && (
         <div className={styles.stats}>
           <div className={styles.stat}>
             <span className={styles.statLabel}>{t('statPlays')}</span>
-            <span className={styles.statValue}>{stats.playCount}</span>
+            <span className={styles.statValue}>{liveStats.playCount}</span>
           </div>
           <div className={styles.stat}>
             <span className={styles.statLabel}>{t('statTime')}</span>
-            <span className={styles.statValue}>{formatMinutes(stats.playTimeMin)}</span>
+            <span className={styles.statValue}>{formatMinutes(liveStats.playTimeMin)}</span>
           </div>
-          {stats.lastAdded && (
+          {liveStats.lastAdded && (
             <div className={styles.stat}>
               <span className={styles.statLabel}>{t('statAdded')}</span>
-              <span className={styles.statValue}>{formatDate(stats.lastAdded)}</span>
+              <span className={styles.statValue}>{formatDate(liveStats.lastAdded)}</span>
             </div>
           )}
-          {stats.lastPlayed ? (
+          {liveStats.lastPlayed ? (
             <div className={styles.stat}>
               <span className={styles.statLabel}>{t('statLastPlay')}</span>
-              <span className={styles.statValue}>{formatDate(stats.lastPlayed)}</span>
+              <span className={styles.statValue}>{formatDate(liveStats.lastPlayed)}</span>
             </div>
           ) : null}
         </div>
