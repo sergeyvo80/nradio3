@@ -343,6 +343,13 @@ const NRadioContainer = ({ slug }: Props) => {
     const urlSlug = slugFromUrl();
     if (urlSlug) {
       setActiveSlug(urlSlug);
+      // старые поделенные ссылки (?station=<слаг>) нормализуем к
+      // каноническому пути — как в ветке lastStation ниже
+      try {
+        window.history.replaceState(window.history.state, '', `/station/${urlSlug}`);
+      } catch {
+        // окружения без history API — оставляем как есть
+      }
       return;
     }
     try {

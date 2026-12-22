@@ -110,7 +110,9 @@ const Station = memo(({
     // дописывается в адрес, чтобы раут всегда отражал состояние.
     // Смена станции — из раута
     const open = window.location.hash === '#open' || isOpenSaved();
-    setExpandedState(open);
+    // routed-сеттер: дописывает #open в адрес, когда открыли по флагу,
+    // и убирает хвост, если раут говорит «свёрнуто»
+    setExpanded(open);
     if (open) refreshStats(); // сразу актуальное время, без старого кадра
     try {
       const url = new URL(window.location.href);

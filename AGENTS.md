@@ -175,6 +175,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   прод `next start -p 3003`. Если браузер видел прод-сборку на том же origin — остался
   service worker: чистится страницей `public/sw-cleanup.html` (кнопка снимает worker
   и кэши), иначе — вечный цикл перезагрузок на устаревшем HTML.
+- **E2E (Playwright)**: e2e/*.spec.ts против прод-сборки :3003, `pnpm test:e2e`; **любой новый
+  функционал обязан покрываться e2e в том же цикле работ** — фича без e2e незакончена; локали
+  писать ru+en, CSS-модули — `[class*="..."]`, плашки — `data-slug`, реальное воспроизведение
+  в headless не стартует (статистику инжектить через localStorage('playStats')); полный скил —
+  **docs/skill-e2e.md**.
 - **Каталог станций** (`src/data/stations.json`, 115 штук): все с HTTPS-стримами и
   битрейтом ≥128; новые проверять ffprobe с живого эфира (`format.bit_rate`), недоступные
   с сети владельца — отбраковывать (Radio France, ABC AU, Radio Caroline, Rinse, Frisky,
