@@ -6,10 +6,10 @@ const LOCATE = 'button[aria-label="Show in list"], button[aria-label="Показ
 
 test.describe('мишень «показать в списке»', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
     await waitList(page);
     // выбранная станция — из середины списка, список скроллим в начало
-    await page.goto(`${BASE}/?station=cinemix`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE}/?station=cinemix`, { waitUntil: 'domcontentloaded' });
     await waitList(page);
     await page.evaluate(() => {
       const scroller = document.querySelector('nav[class*="StationSelector"]') as HTMLElement;

@@ -18,6 +18,8 @@ import styles from './Station.module.scss';
 interface Props {
   station: StationInterface;
   playerState?: PlayerStateEnum;
+  /** название трека из ICY-метаданных (только CORS-потоки) */
+  trackTitle?: string;
   onPlay: () => void;
   onPause: () => void;
   onLike: (slug: string) => void;
@@ -45,6 +47,7 @@ const isOpenSaved = (): boolean => {
 const Station = memo(({
   station,
   playerState,
+  trackTitle,
   onPlay,
   onPause,
   onLike,
@@ -306,6 +309,10 @@ const Station = memo(({
             {station.bitrate ? `${station.bitrate}k` : ''}
             {station.tags.length > 0 && ` · ${station.tags.join(' · ')}`}
           </div>
+          {/* название трека из ICY-метаданных — живое, только CORS-потоки */}
+          {trackTitle && (
+            <div className={styles.trackTitle}>{trackTitle}</div>
+          )}
           {/* название радио с иконкой — третьей строкой, целиком ссылка
               на сайт станции, новое окно */}
           {getStationSource(station) !== 'local' && (

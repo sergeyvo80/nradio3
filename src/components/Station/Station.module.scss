@@ -127,6 +127,22 @@
 
 // строка меты плеера (ПЕРВАЯ строка): «[New] 320 kbps · теги» —
 // шрифты как в списке: 13.2px десктоп / vwMax(12px) мобильный
+.trackTitle {
+  // название трека из ICY-метаданных: одна строка с усечением,
+  // нота приглушённым акцентом, как источник
+  margin-top: -2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.2px;
+  color: var(--current-color);
+  opacity: 0.8;
+
+  @media #{main.$mob} {
+    font-size: main.vwMax(12px);
+  }
+}
+
 .sub {
   display: flex;
   align-items: center;
