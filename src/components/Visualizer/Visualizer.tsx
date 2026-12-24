@@ -24,6 +24,8 @@ import {
   type Step,
 } from './modes';
 
+import type { GLHandle, GLSpectrum } from './webgl/glScenes';
+
 import styles from './Visualizer.module.scss';
 
 interface Props {
@@ -41,6 +43,10 @@ const Visualizer = memo(({ playerState, step, onCycle, variant = 'header' }: Pro
   const { t } = useLang();
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const glCanvasRef = useRef<HTMLCanvasElement>(null);
+  const glHandleRef = useRef<{ render: (mode: string, t: number, sp: GLSpectrum) => void; resize: (w: number, h: number) => void; dispose: () => void } | null>(null);
+  const glLoadingRef = useRef(false);
+  const glVisibleRef = useRef(false);
   const [full, setFull] = useState(false);      // нативный фуллскрин или оверлей
   const [overlay, setOverlay] = useState(false); // фолбэк, когда Fullscreen API недоступен (iOS Safari)
 
@@ -138,6 +144,46 @@ const Visualizer = memo(({ playerState, step, onCycle, variant = 'header' }: Pro
         canvas.width = w;
         canvas.height = h;
       }
+      // WebGL-канвас: тот же размер, но pixelRatio ограничен 1.5
+      const gl = glCanvasRef.current;
+      if (gl && glVisibleRef.current) {
+        const gdpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const gw = Math.max(1, Math.round(rect.width * gdpr));
+        const gh = Math.max(1, Math.round(rect.height * gdpr));
+        if (gl.width !== gw || gl.height !== gh) {
+          gl.width = gw;
+          gl.height = gh;
+        }
+        glHandleRef.current?.resize(gw, gh);
+      }
+    };
+
+    // отрисовка GL-мод: спектр собирается здесь же — тот же лог-обход и
+    // псевдо-VU, что в 2D-ветке (самодостаточно: аналайзер читается тут)
+    const glSpectrum = (analyserNode: AnalyserNode | null): GLSpectrum => {
+      const data = new Uint8Array(analyserNode ? analyserNode.frequencyBinCount : 1024);
+      if (analyserNode) analyserNode.getByteFrequencyData(data);
+      const live = data.some((v) => v > 0);
+      const usableBins = Math.floor(data.length * 0.68);
+      const bands: number[] = [];
+      for (let k = 0; k < 24; k += 1) {
+        if (live && analyserNode) {
+          const idx = Math.min(data.length - 2, Math.floor(Math.pow(k / 24, 1.6) * usableBins));
+          bands.push(Math.max(data[idx], data[idx + 1]) / 255);
+        } else {
+          const weight = 1 - (k / 24) * 0.55;
+          bands.push(Math.max(0.06, weight * (0.18 + 0.72 * Math.abs(Math.sin(t * 0.017 + k * 0.7)) * Math.abs(Math.sin(t * 0.003 + k * 0.23)))));
+        }
+      }
+      const energy = (third: 0 | 1 | 2) => {
+        const per = Math.max(1, Math.floor(usableBins / 3));
+        const from = third * per;
+        const to = Math.min(usableBins, from + per);
+        let sum = 0;
+        for (let k = from; k < to; k += 1) sum += bands.length === 24 ? (bands[k] ?? 0) * 255 : 0;
+        return sum / (to - from) / 255;
+      };
+      return { bands, bass: energy(0), mid: energy(1), treble: energy(2) };
     };
 
     const themeColors = () => {
@@ -176,12 +222,48 @@ const Visualizer = memo(({ playerState, step, onCycle, variant = 'header' }: Pro
       ctx2d.stroke();
     };
 
+    const GL_MODES = new Set(['space', 'ocean']);
+
     const draw = () => {
       syncSize();
       const { width: w, height: h } = canvas;
       const { accent, cap, bg } = themeColors();
       const { mode, colorful } = step;
       const analyserNode = getAnalyser();
+
+      // WebGL-моды: рисуются на отдельном канвасе (three.js), 2D скрыт
+      if (GL_MODES.has(mode)) {
+        if (glHandleRef.current) {
+          if (!glVisibleRef.current) {
+            glVisibleRef.current = true;
+            if (glCanvasRef.current) glCanvasRef.current.style.opacity = '1';
+            if (canvasRef.current) canvasRef.current.style.opacity = '0';
+          }
+          glHandleRef.current.render(mode, t, glSpectrum(analyserNode));
+          t += 16;
+          raf = requestAnimationFrame(draw);
+          return;
+        }
+        if (!glLoadingRef.current) {
+          glLoadingRef.current = true;
+          import('./webgl/glScenes')
+            .then((mod) => mod.createGL(glCanvasRef.current as HTMLCanvasElement))
+            .then((handle) => {
+              glHandleRef.current = handle;
+            })
+            .catch(() => {
+              // WebGL недоступен — остаёмся на 2D-версии
+              glLoadingRef.current = false;
+            });
+        }
+        // пока GL не готов — рисуем 2D-версию (фолбэк)
+      }
+
+      if (glVisibleRef.current && !GL_MODES.has(mode)) {
+        glVisibleRef.current = false;
+        if (glCanvasRef.current) glCanvasRef.current.style.opacity = '0';
+        if (canvasRef.current) canvasRef.current.style.opacity = '1';
+      }
 
       ctx2d.clearRect(0, 0, w, h);
 
@@ -390,6 +472,7 @@ const Visualizer = memo(({ playerState, step, onCycle, variant = 'header' }: Pro
         aria-label={t('visualizer')}
       >
         <canvas ref={canvasRef} className={styles.canvas} />
+        <canvas ref={glCanvasRef} className={`${styles.canvas} ${styles.glCanvas}`} style={{ opacity: 0 }} />
         {/* крестик выхода: приглушён (opacity .5), при наведении — ярче */}
         {(full || overlay) && (
           <button
