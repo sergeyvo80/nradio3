@@ -32,7 +32,7 @@ export type ModeRenderer = (
 // Все режимы цветные; для wave дополнительно вернули монохромную волну
 // (фирменная синусоида компактной панели — она дефолт и сброс после
 // выхода из фуллскрина)
-export const MODES = ['bars', 'wave', 'aurora', 'ridges', 'pulse', 'orbs', 'vu', 'tree', 'treewave', 'dna'] as const;
+export const MODES = ['bars', 'wave', 'aurora', 'ridges', 'pulse', 'orbs', 'vu', 'tree', 'treewave', 'dna', 'ocean', 'space', 'insects'] as const;
 export type Mode = (typeof MODES)[number];
 
 export interface Step {
@@ -652,6 +652,383 @@ export const createDna = (): ModeRenderer => {
     }
   };
 };
+
+
+// «Океан»: подводная сцена — глубинный градиент, световые лучи от
+// поверхности, косяк рыб (вертикальный «бобинг» = спектр по полосам),
+// пузырьки и водоросли, качающиеся средними частотами. Бас — сила
+// лучей и крупные пузыри.
+export const createOcean = (): ModeRenderer => {
+  const fish = Array.from({ length: 11 }, (_, i) => ({
+    x: i / 10,             // 0..1 горизонтальный ход
+    band: (i * 2) % BANDS_,
+  }));
+  const bubbles = Array.from({ length: 26 }, (_, i) => ({
+    x: (i * 173) % 100 / 100,
+    y: (i * 57) % 100 / 100,
+    sp: 0.02 + (i * 41) % 30 / 400,
+    r: 1 + (i * 13) % 7 / 3,
+  }));
+  const kelp = Array.from({ length: 6 }, (_, i) => ({
+    x: 0.08 + i * 0.17,
+    h: 0.22 + (i * 37) % 30 / 130,
+  }));
+
+  return (ctx, w, h, dpr, t, spectrum) => {
+    const cx = w / 2;
+    const dt = t < 100 ? 16 : 16;
+
+    // фон: глубина — светлее сверху
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, 'hsl(200 70% 22%)');
+    bg.addColorStop(0.5, 'hsl(210 75% 12%)');
+    bg.addColorStop(1, 'hsl(215 80% 5%)');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const bass = spectrum.energy(0);
+    const mid = spectrum.energy(1);
+    const treble = spectrum.energy(2);
+
+    // световые лучи от поверхности
+    for (let i = 0; i < 5; i += 1) {
+      const sway = Math.sin(t * 0.00012 + i * 1.3) * w * 0.08;
+      const bx = w * (0.15 + i * 0.18) + sway;
+      const bw = w * (0.05 + (i % 3) * 0.02) * (1 + bass * 0.6);
+      const g = ctx.createLinearGradient(bx, 0, bx, h * 0.85);
+      g.addColorStop(0, `hsl(190 80% 70% / ${0.10 + bass * 0.1})`);
+      g.addColorStop(1, 'hsl(190 80% 70% / 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(bx - bw * 0.4, 0);
+      ctx.lineTo(bx + bw * 0.4, 0);
+      ctx.lineTo(bx + bw, h);
+      ctx.lineTo(bx - bw, h);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // дно
+    ctx.fillStyle = 'hsl(215 45% 6%)';
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    ctx.quadraticCurveTo(w * 0.3, h - unit_(w, h) * 0.06, w * 0.55, h - unit_(w, h) * 0.02);
+    ctx.quadraticCurveTo(w * 0.8, h + unit_(w, h) * 0.01, w, h - unit_(w, h) * 0.03);
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+
+    // водоросли: качание средними
+    for (const k of kelp) {
+      const base = h - unit_(w, h) * 0.04;
+      const kh = unit_(w, h) * k.h * (1 + mid * 0.3);
+      const sway = Math.sin(t * 0.0006 + k.x * 9) * unit_(w, h) * (0.02 + mid * 0.03);
+      ctx.strokeStyle = `hsl(150 55% ${16 + mid * 14}% / 0.9)`;
+      ctx.lineWidth = unit_(w, h) * 0.012;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(k.x * w, base);
+      ctx.quadraticCurveTo(k.x * w + sway * 0.4, base - kh * 0.55, k.x * w + sway, base - kh);
+      ctx.stroke();
+      // свечение кончиков полосой
+      ctx.fillStyle = `hsl(150 70% 55% / ${0.3 + mid * 0.5})`;
+      ctx.beginPath();
+      ctx.arc(k.x * w + sway, base - kh, unit_(w, h) * 0.007, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // косяк рыб: «бобинг» каждой рыбы — её полоса спектра
+    const flow = (t * 0.00004 * (1 + mid * 2)) % 1.4 - 0.2;
+    fish.forEach((f) => {
+      const v = Math.max(0.05, spectrum.read(f.band, BANDS_));
+      const fx = ((f.x - flow + 1) % 1.4 - 0.2) * w;
+      const fy = h * (0.22 + (f.band / BANDS_) * 0.4) + Math.sin(t * 0.001 + f.x * 9) * unit_(w, h) * 0.02;
+      const fw = unit_(w, h) * (0.035 + v * 0.03);
+      const fh = fw * 0.42;
+      const dir = flow > 0.6 ? 1 : 1; // направление хода
+      ctx.fillStyle = `hsl(205 40% 55% / 0.75)`;
+      ctx.beginPath();
+      ctx.ellipse(fx, fy, fw, fh, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // хвост
+      ctx.beginPath();
+      ctx.moveTo(fx - fw * 0.9, fy);
+      ctx.lineTo(fx - fw * 1.5, fy - fh * 0.8);
+      ctx.lineTo(fx - fw * 1.5, fy + fh * 0.8);
+      ctx.closePath();
+      ctx.fill();
+      // глаз
+      ctx.fillStyle = 'hsl(200 60% 85%)';
+      ctx.beginPath();
+      ctx.arc(fx + fw * 0.55, fy - fh * 0.15, Math.max(1, fw * 0.09), 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // пузырьки: скорость — верха, размер — бас
+    ctx.strokeStyle = 'hsl(190 70% 80% / 0.5)';
+    bubbles.forEach((b, i) => {
+      b.y -= b.sp * dt * 0.06 * (1 + treble * 2);
+      if (b.y < -0.05) { b.y = 1.05; b.x = (i * 173 + Math.floor(t / 700) * 7) % 100 / 100; }
+      const bx = (b.x + Math.sin(t * 0.0008 + i) * 0.012) * w;
+      const by = b.y * h;
+      const br = (b.r + bass * 2.2) * unit_(w, h) * 0.005;
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+  };
+};
+
+// «Космос»: туманности, звёзды с мерцанием, планета с атмосферой;
+// спектр — кольцо астероидов вокруг планеты (псевдо-Сатурн),
+// метеоры на верхах, бас — пульс атмосферы.
+export const createSpace = (): ModeRenderer => {
+  const ringStars = Array.from({ length: 60 }, (_, i) => ({
+    a: (i / 60) * Math.PI * 2,
+    band: i % BANDS_,
+  }));
+  const stars = Array.from({ length: 90 }, (_, i) => ({
+    x: (i * 173) % 100 / 100,
+    y: (i * 71) % 100 / 100,
+    ph: (i * 97) % 628 / 100,
+    sz: 0.5 + (i * 13) % 10 / 8,
+  }));
+  const meteors: Array<{ x: number; y: number; vx: number; vy: number; life: number }> = [];
+  let lastMeteor = 0;
+  let lastT = -1;
+
+  return (ctx, w, h, dpr, t, spectrum) => {
+    const dt = lastT < 0 ? 16 : Math.min(64, t - lastT);
+    lastT = t;
+    ctx.fillStyle = 'hsl(240 45% 3%)';
+    ctx.fillRect(0, 0, w, h);
+    const bass = spectrum.energy(0);
+    const mid = spectrum.energy(1);
+    const treble = spectrum.energy(2);
+
+    // туманности: медленно дрейфующие облака
+    const nebulas = [
+      { x: 0.25, y: 0.3, hue: 275, r: 0.5 },
+      { x: 0.75, y: 0.55, hue: 190, r: 0.42 },
+      { x: 0.55, y: 0.15, hue: 320, r: 0.35 },
+    ];
+    nebulas.forEach((n, i) => {
+      const nx = (n.x + Math.sin(t * 0.00004 + i * 2) * 0.03) * w;
+      const ny = (n.y + Math.cos(t * 0.00005 + i) * 0.02) * h;
+      const nr = unit_(w, h) * n.r * (1 + mid * 0.25);
+      const g = ctx.createRadialGradient(nx, ny, 0, nx, ny, nr);
+      g.addColorStop(0, `hsl(${n.hue} 70% 50% / ${0.05 + mid * 0.06})`);
+      g.addColorStop(1, `hsl(${n.hue} 70% 50% / 0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    });
+
+    // звёзды с мерцанием
+    stars.forEach((s) => {
+      const tw = 0.4 + 0.6 * Math.abs(Math.sin(t * 0.001 + s.ph));
+      ctx.globalAlpha = tw;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(s.x * w, s.y * h, s.sz * (w / 900) * 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    // планета
+    const px = w * 0.4;
+    const py = h * 0.62;
+    const pr = unit_(w, h) * (0.16 + bass * 0.02);
+    // атмосфера
+    const atm = ctx.createRadialGradient(px, py, pr * 0.9, px, py, pr * 1.35);
+    atm.addColorStop(0, `hsl(205 80% 60% / ${0.25 + bass * 0.2})`);
+    atm.addColorStop(1, 'hsl(205 80% 60% / 0)');
+    ctx.fillStyle = atm;
+    ctx.beginPath();
+    ctx.arc(px, py, pr * 1.35, 0, Math.PI * 2);
+    ctx.fill();
+    // сфера
+    const pg = ctx.createRadialGradient(px - pr * 0.4, py - pr * 0.4, pr * 0.1, px, py, pr);
+    pg.addColorStop(0, 'hsl(215 65% 55%)');
+    pg.addColorStop(0.7, 'hsl(230 60% 28%)');
+    pg.addColorStop(1, 'hsl(235 60% 12%)');
+    ctx.fillStyle = pg;
+    ctx.beginPath();
+    ctx.arc(px, py, pr, 0, Math.PI * 2);
+    ctx.fill();
+
+    // кольцо спектра (псевдо-Сатурн): 60 астероидов-полос
+    const ringR = pr * 1.7;
+    const spin = t * 0.0001;
+    for (const rs of ringStars) {
+      const a = rs.a + spin;
+      const v = Math.max(0.05, spectrum.read(rs.band, BANDS_));
+      // эллипс: rx = ringR, ry = ringR * 0.32 (ракурс)
+      const ex = px + Math.cos(a) * ringR * 1.15;
+      const ey = py + Math.sin(a) * ringR * 0.34;
+      // задняя половина — за планетой (рисуем только переднюю, заднюю до планеты)
+      const front = Math.sin(a) > 0;
+      if (!front) continue;
+      const hgt = unit_(w, h) * 0.05 * v;
+      ctx.fillStyle = `hsl(${(rs.band / BANDS_) * 300} 80% 60% / 0.85)`;
+      ctx.save();
+      ctx.translate(ex, ey);
+      ctx.rotate(a);
+      ctx.fillRect(-hgt * 0.1, -hgt * 0.5, hgt, Math.max(2, hgt * 0.35));
+      ctx.restore();
+    }
+
+    // метеоры: спавн на верхах
+    if (treble > 0.45 && t - lastMeteor > 900) {
+      meteors.push({ x: Math.random() * w, y: -10, vx: w * 0.0004 * (Math.random() > 0.5 ? 1 : -1), vy: h * 0.00045, life: 1 });
+      lastMeteor = t;
+    }
+    for (let i = meteors.length - 1; i >= 0; i -= 1) {
+      const m = meteors[i];
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      m.life -= dt * 0.0012;
+      if (m.life <= 0) meteors.splice(i, 1);
+      const g = ctx.createLinearGradient(m.x, m.y, m.x - m.vx * 90, m.y - m.vy * 90);
+      g.addColorStop(0, `hsl(200 80% 85% / ${m.life})`);
+      g.addColorStop(1, 'hsl(200 80% 85% / 0)');
+      ctx.strokeStyle = g;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(m.x, m.y);
+      ctx.lineTo(m.x - m.vx * 90, m.y - m.vy * 90);
+      ctx.stroke();
+    }
+
+    // задняя половина кольца — рисуется ПОВЕРХ планеты для иллюзии?
+    // нет: рисуем заднюю половину ДО планеты, переднюю — после
+    ctx.globalAlpha = 1;
+  };
+};
+
+// «Насекомый мир»: ночной луг — светлячки (мерцают, яркость по полосам),
+// качающаяся трава (средние), две бабочки с машущими крыльями (размах
+// от баса); лунный градиент.
+export const createInsects = (): ModeRenderer => {
+  const flies = Array.from({ length: 22 }, (_, i) => ({
+    x: (i * 137) % 100 / 100,
+    y: (i * 71) % 100 / 100,
+    ph: (i * 97) % 628 / 100,
+    band: i % BANDS_,
+    sp: 0.5 + (i * 31) % 10 / 8,
+  }));
+  const grass = Array.from({ length: 34 }, (_, i) => ({
+    x: (i * 173 + 7) % 100 / 100,
+    h: 0.10 + (i * 41) % 30 / 160,
+  }));
+  const butterflies = [
+    { x: 0.2, y: 0.4, sp: 1, hue: 45 },
+    { x: 0.7, y: 0.55, sp: 0.8, hue: 300 },
+  ];
+
+  return (ctx, w, h, dpr, t, spectrum) => {
+    // ночной луг
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, 'hsl(230 40% 8%)');
+    bg.addColorStop(0.7, 'hsl(235 45% 6%)');
+    bg.addColorStop(1, 'hsl(240 50% 4%)');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+    const bass = spectrum.energy(0);
+    const mid = spectrum.energy(1);
+    const treble = spectrum.energy(2);
+
+    // луна
+    ctx.fillStyle = 'hsl(50 60% 90% / 0.9)';
+    ctx.beginPath();
+    ctx.arc(w * 0.82, h * 0.16, unit_(w, h) * 0.05, 0, Math.PI * 2);
+    ctx.fill();
+    const mo = ctx.createRadialGradient(w * 0.82, h * 0.16, 0, w * 0.82, h * 0.16, unit_(w, h) * 0.13);
+    mo.addColorStop(0, 'hsl(50 60% 90% / 0.25)');
+    mo.addColorStop(1, 'hsl(50 60% 90% / 0)');
+    ctx.fillStyle = mo;
+    ctx.fillRect(0, 0, w, h);
+
+    // светлячки: блуждают, мерцают по своим полосам
+    flies.forEach((f, i) => {
+      const blink = Math.max(0, Math.sin(t * 0.002 * f.sp + f.ph));
+      const v = Math.max(0.05, spectrum.read(f.band, BANDS_));
+      const fx = (f.x + Math.sin(t * 0.0004 * f.sp + f.ph) * 0.05) * w;
+      const fy = (f.y + Math.cos(t * 0.0005 * f.sp + f.ph * 1.3) * 0.05) * (h * 0.72);
+      const glow = (blink * 0.6 + v * 0.4) * (0.4 + treble * 0.6);
+      const g = ctx.createRadialGradient(fx, fy, 0, fx, fy, unit_(w, h) * (0.012 + v * 0.01));
+      g.addColorStop(0, `hsl(70 90% 70% / ${Math.min(1, glow)})`);
+      g.addColorStop(1, 'hsl(70 90% 60% / 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(fx, fy, unit_(w, h) * (0.012 + v * 0.012), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = `hsl(70 95% 80% / ${Math.min(1, glow * 1.2)})`;
+      ctx.beginPath();
+      ctx.arc(fx, fy, unit_(w, h) * 0.003, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // две бабочки: вид сверху, 4 крыла с масштабом от взмаха,
+    // лиссажу-траектория; размах подстёгивается басом
+    butterflies.forEach((bf, i) => {
+      const bx = (0.5 + Math.sin(t * 0.00017 * bf.sp + i * 2.4) * 0.34) * w;
+      const by = (0.42 + Math.sin(t * 0.00023 * bf.sp + i * 1.1) * 0.24) * h * 0.8;
+      const flap = Math.sin(t * 0.014 * (1 + bass * 0.6));   // -1..1
+      const wingScale = 0.3 + Math.abs(flap) * 0.7;          // 0.3..1
+      const dir = Math.cos(t * 0.00017 * bf.sp + i * 2.4) > 0 ? 1 : -1;
+      const sz = unit_(w, h) * 0.036;
+
+      // усики
+      ctx.strokeStyle = `hsl(${bf.hue} 30% 30%)`;
+      ctx.lineWidth = Math.max(1, sz * 0.03);
+      [-1, 1].forEach((s) => {
+        ctx.beginPath();
+        ctx.moveTo(bx, by - sz * 0.45);
+        ctx.lineTo(bx + s * sz * 0.22, by - sz * 0.8);
+        ctx.stroke();
+      });
+      // тело
+      ctx.fillStyle = `hsl(${bf.hue} 35% 22%)`;
+      ctx.beginPath();
+      ctx.ellipse(bx, by, sz * 0.09, sz * 0.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // крылья: передние (большие) и задние (меньшие), ширина = взмаху
+      [[-1, -0.45, 0], [1, -0.45, 0], [-1, 0.5, 28], [1, 0.5, 28]].forEach((cfg) => {
+        const [sx, sy, hueOff] = cfg as [number, number, number];
+        const wx = bx + sx * sz * 0.62 * wingScale * dir;
+        const wy = by + sy * sz * 0.5;
+        const wr = sz * 0.68 * wingScale;
+        const hr = sz * (sy < 0 ? 0.48 : 0.38) * (0.7 + wingScale * 0.3);
+        ctx.fillStyle = `hsl(${bf.hue + hueOff} 85% 60% / 0.92)`;
+        ctx.beginPath();
+        ctx.ellipse(wx, wy, wr, hr, sy * 0.35 * sx, 0, Math.PI * 2);
+        ctx.fill();
+        // светлое пятно
+        ctx.fillStyle = `hsl(${bf.hue + hueOff + 25} 90% 78% / 0.75)`;
+        ctx.beginPath();
+        ctx.arc(wx + sx * sz * 0.06 * dir, wy - sy * sz * 0.1, hr * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    });
+
+    // трава: качание средними
+    grass.forEach((g2, i) => {
+      const base = h + 2;
+      const gh = unit_(w, h) * g2.h * (1 + mid * 0.5);
+      const sway = Math.sin(t * 0.0007 + i * 1.7) * unit_(w, h) * (0.015 + mid * 0.03);
+      ctx.strokeStyle = `hsl(130 45% ${8 + mid * 10}% / 0.95)`;
+      ctx.lineWidth = unit_(w, h) * 0.006;
+      ctx.beginPath();
+      ctx.moveTo(g2.x * w, base);
+      ctx.quadraticCurveTo(g2.x * w + sway * 0.3, base - gh * 0.6, g2.x * w + sway, base - gh);
+      ctx.stroke();
+    });
+  };
+};
+
+
+const unit_ = (w: number, h: number): number => Math.min(w, h);
 
 const BANDS_ = 24;
 

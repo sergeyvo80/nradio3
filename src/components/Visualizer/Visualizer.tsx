@@ -15,6 +15,9 @@ import {
   createTree,
   createTreeWave,
   createDna,
+  createInsects,
+  createOcean,
+  createSpace,
   createVU,
   type ModeRenderer,
   type Spectrum,
@@ -119,6 +122,9 @@ const Visualizer = memo(({ playerState, step, onCycle, variant = 'header' }: Pro
     const tree = createTree();
     const treeWave = createTreeWave();
     const dna = createDna();
+    const ocean = createOcean();
+    const space = createSpace();
+    const insects = createInsects();
 
     // состояние полос: высоты и «пики» (падают медленно, как в Winamp)
     let vals: number[] = [];
@@ -185,7 +191,7 @@ const Visualizer = memo(({ playerState, step, onCycle, variant = 'header' }: Pro
 
       // режимы из общего Spectrum: спектр читается один раз за кадр,
       // лог-обход + псевдо-VU определены здесь
-      if (mode === 'aurora' || mode === 'ridges' || mode === 'pulse' || mode === 'orbs' || mode === 'vu' || mode === 'tree' || mode === 'treewave' || mode === 'dna') {
+      if (mode === 'aurora' || mode === 'ridges' || mode === 'pulse' || mode === 'orbs' || mode === 'vu' || mode === 'tree' || mode === 'treewave' || mode === 'dna' || mode === 'ocean' || mode === 'space' || mode === 'insects') {
         const renderer: ModeRenderer =
           mode === 'aurora' ? aurora
             : mode === 'ridges' ? ridges
@@ -194,7 +200,10 @@ const Visualizer = memo(({ playerState, step, onCycle, variant = 'header' }: Pro
                   : mode === 'vu' ? vu
                     : mode === 'treewave' ? treeWave
                       : mode === 'dna' ? dna
-                        : tree;
+                        : mode === 'ocean' ? ocean
+                          : mode === 'space' ? space
+                            : mode === 'insects' ? insects
+                              : tree;
 
         const data = new Uint8Array(analyserNode ? analyserNode.frequencyBinCount : 1024);
         if (analyserNode) analyserNode.getByteFrequencyData(data);
