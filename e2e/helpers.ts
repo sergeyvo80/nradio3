@@ -15,12 +15,13 @@ export async function waitList(page: Page, min = 50): Promise<void> {
 /** состояние списка: порядок, анимации, скролл контейнера */
 export function listState(page: Page) {
   return page.evaluate(() => {
-    const ul = document.querySelector('ul[class*="StationSelectorList"]');
+    // скролл-контейнер списка — nav.StationSelector (не ul!)
+    const scroller = document.querySelector('nav[class*="StationSelector"]');
     const items = Array.from(document.querySelectorAll<HTMLElement>('li[data-slug]'));
     return {
       order: items.map((x) => x.dataset.slug as string),
       animating: items.filter((x) => x.style.transition || x.style.transform).length,
-      scrollTop: ul ? Math.round(ul.scrollTop) : -1,
+      scrollTop: scroller ? Math.round(scroller.scrollTop) : -1,
       currents: items.filter((x) => x.className.includes('--current')).length,
     };
   });

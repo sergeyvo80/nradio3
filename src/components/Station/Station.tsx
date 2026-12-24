@@ -1,6 +1,6 @@
 import React, { memo, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChevronDown, faEarthAmericas, faExpand, faPlay, faPause, faSpinner, faStar } from '@fortawesome/free-solid-svg-icons';
+import { faBullseye, faChevronDown, faEarthAmericas, faExpand, faPlay, faPause, faSpinner, faStar } from '@fortawesome/free-solid-svg-icons';
 
 import StationInterface from '@/types/StationInterface';
 import PlayerStateEnum from '@/types/PlayerStateEnum';
@@ -197,6 +197,21 @@ const Station = memo(({
       minute: '2-digit',
     });
 
+  // мишень: скролл списка к выбранной станции + подсветка-вспышка.
+  // В развёрнутом виде список за оверлеем — сначала сворачиваем панель
+  const locateHandler = useCallback(() => {
+    if (expanded) setExpanded(false);
+    window.setTimeout(() => {
+      const li = document.querySelector<HTMLElement>(`li[data-slug="${station.slug}"]`);
+      if (!li) return;
+      const reduced = typeof window.matchMedia === 'function'
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      li.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+      li.classList.add('nr-locate-flash');
+      window.setTimeout(() => li.classList.remove('nr-locate-flash'), 1800);
+    }, expanded ? 60 : 0);
+  }, [expanded, station.slug]);
+
   return (
     <main
       className={[
@@ -244,8 +259,29 @@ const Station = memo(({
                 <LiveEq variant="player" />
               </button>
             )}
-            {/* кнопка сворачивания и звезда лайка — только в развёрнутом виде */}
-            {expanded && (
+            {/* кнопки справа в строке заголовка — ОДИНАКОВО в обоих видах:
+                развёрнутый: звезда + мишень + сворачивание;
+                свёрнутый: звезда + мишень + развернуть (как в развёрнутом,
+                в линию с заголовком); auto-margin у звезды прижимает
+                группу к правому краю */}
+            <button
+              type="button"
+              className={`iconButton ${styles.likeButton} ${styles['--push']}`}
+              onClick={() => onLike(station.slug)}
+              aria-label={station.isLiked ? t('unlike') : t('like')}
+              aria-pressed={!!station.isLiked}
+            >
+              <FontAwesomeIcon icon={faStar} className={styles.like} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className={styles.locateBtn}
+              onClick={(e) => { e.stopPropagation(); locateHandler(); }}
+              aria-label={t('locate')}
+            >
+              <FontAwesomeIcon icon={faBullseye} aria-hidden="true" />
+            </button>
+            {expanded ? (
               <button
                 type="button"
                 className={styles.collapseBtn}
@@ -254,16 +290,14 @@ const Station = memo(({
               >
                 <FontAwesomeIcon icon={faChevronDown} aria-hidden="true" />
               </button>
-            )}
-            {expanded && (
+            ) : (
               <button
                 type="button"
-                className={`iconButton ${styles.likeButton} ${styles.titleLike}`}
-                onClick={() => onLike(station.slug)}
-                aria-label={station.isLiked ? t('unlike') : t('like')}
-                aria-pressed={!!station.isLiked}
+                className={styles.expandBtn}
+                onClick={() => { refreshStats(); setExpanded(true); }}
+                aria-label={t('expand')}
               >
-                <FontAwesomeIcon icon={faStar} className={styles.like} aria-hidden="true" />
+                <FontAwesomeIcon icon={faExpand} aria-hidden="true" />
               </button>
             )}
           </div>
@@ -287,29 +321,6 @@ const Station = memo(({
             </a>
           )}
         </div>
-
-        {/* иконка развернуть + звезда лайка — только в свёрнутой панели */}
-        {!expanded && (
-          <div className={styles.actions}>
-            <button
-              type="button"
-              className={styles.expandBtn}
-              onClick={() => { refreshStats(); setExpanded(true); }}
-              aria-label={t('expand')}
-            >
-              <FontAwesomeIcon icon={faExpand} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className={`iconButton ${styles.likeButton}`}
-              onClick={() => onLike(station.slug)}
-              aria-label={station.isLiked ? t('unlike') : t('like')}
-              aria-pressed={!!station.isLiked}
-            >
-              <FontAwesomeIcon icon={faStar} className={styles.like} aria-hidden="true" />
-            </button>
-          </div>
-        )}
       </div>
 
       {/* уникальное описание и статистика — на всю ширину под верхним рядом */}

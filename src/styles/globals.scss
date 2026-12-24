@@ -133,6 +133,22 @@ code {
   }
 }
 
+// мишень в карточке станции: вспышка подсветки плашки в списке,
+// когда список доскроллился до выбранной станции
+.nr-locate-flash {
+  animation: nr-locate-flash 1.6s ease-out;
+}
+
+@keyframes nr-locate-flash {
+  0% {
+    background-color: color-mix(in srgb, var(--current-color) 30%, var(--second-bg-color));
+    box-shadow: inset 0 0 0 2px var(--current-color);
+  }
+  100% {
+    box-shadow: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nrSplashWaveSvg {
     animation: none;
