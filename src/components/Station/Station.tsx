@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import React, { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faBullseye, faChevronDown, faEarthAmericas, faExpand, faPlay, faPause, faSpinner, faStar } from '@fortawesome/free-solid-svg-icons';
 
@@ -88,6 +88,19 @@ const Station = memo(({
   // чтобы SSR и гидрация не разошлись (SSR рендерит описание без цифр);
   // ЖИВАЯ версия: включает текущий незакрытый отрезок прослушивания
   const [stats, setStats] = useState<PlayStat | null>(null);
+
+  // длинное название: если текст не влезает — плавное размытие к краю
+  // (маска), иначе обычный заголовок. Замер на смену станции и ресайз
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const [titleFaded, setTitleFaded] = useState(false);
+  useEffect(() => {
+    const el = titleRef.current;
+    if (!el) return undefined;
+    const check = () => setTitleFaded(el.scrollWidth > el.clientWidth + 1);
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, [station.slug, expanded]);
 
   useEffect(() => {
     setStats(getLiveStat(station.slug));
@@ -249,7 +262,7 @@ const Station = memo(({
 
         <div className={styles.txt}>
           <div className={styles.titleRow}>
-            <h2 className={styles.title}>
+            <h2 ref={titleRef} className={[styles.title, titleFaded ? styles['--faded'] : ''].join(' ')}>
               {station.title.replace(/\s*\[[^\]]*\]\s*$/, '')}
             </h2>
             {playing && (

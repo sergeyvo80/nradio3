@@ -167,3 +167,24 @@ test.describe('карточка станции', () => {
     expect(bgReload).toBe(bgAfter);
   });
 });
+
+  test('длинное название не расширяет панель: обрезается с плавным размытием', async ({ page }) => {
+    // локальная станция с очень длинным именем
+    await page.addInitScript(() => {
+      localStorage.setItem('stations', JSON.stringify([{
+        slug: 'local-long-name', title: 'My Super Long Custom Station Name That Definitely Does Not Fit Anywhere At All',
+        website: '', uuid: 't1', bitrate: '128', tags: ['test'], stream: 'https://example.com/s',
+        dateAdded: '', dateUpdated: '', isLocal: true, isLiked: true,
+      }]));
+    });
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto(`${BASE}/?station=local-long-name`, { waitUntil: 'domcontentloaded' });
+    await waitList(page);
+    await page.waitForTimeout(800);
+    // нет горизонтального переполнения страницы
+    const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+    expect(noOverflow).toBe(true);
+    // заголовок усечён: маска-размытие применена
+    await expect(page.locator('main[class*="Station"] h2[class*="--faded"]')).toHaveCount(1);
+  });
+
