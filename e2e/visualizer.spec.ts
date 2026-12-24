@@ -30,7 +30,7 @@ const fingerprint = (page: import('@playwright/test').Page, index = 0) =>
 
 test.describe('визуализатор', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto(`${BASE}/station/drum-and-bass-bassdrive`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE}/station/drum-and-bass-bassdrive`, { waitUntil: 'domcontentloaded' });
     await waitList(page);
   });
 

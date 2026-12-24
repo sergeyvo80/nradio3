@@ -14,6 +14,7 @@ import { getDisplayTitle } from '@/utils/getStationSource';
 import { initTheme } from '@/theme/theme';
 import { hideSplash } from '@/api/splash';
 import { clearListeningFlag, recordPlay, startPlayTimer, stopPlayTimer, tickPlayTimer } from '@/api/playStats';
+import { icyTitlesSupported, startIcyTitleReader } from '@/api/icyTitles';
 import { getVisualizerAudio, resumeVisualizer, probeCorsStream, visualizerContextState, isAnalyserSilent } from '@/api/visualizerEngine';
 
 const LAST_STATION_KEY = 'lastStation';
@@ -77,6 +78,8 @@ const NRadioContainer = ({ slug }: Props) => {
 
   // выбор станции из списка: состояние + адресная строка, без перехода к серверу
   const selectStation = useCallback((nextSlug: string) => {
+    // eslint-disable-next-line no-console
+    console.log('[selectStation] ->', nextSlug);
     if (nextSlug === activeSlug) return;
     setActiveSlug(nextSlug);
     try {
@@ -362,6 +365,8 @@ const NRadioContainer = ({ slug }: Props) => {
       // первый визит: случайная станция каталога (SSG всегда рендерит
       // дефолтную — выбор происходит на клиенте после гидрации)
       const random = stations[Math.floor(Math.random() * stations.length)];
+      // eslint-disable-next-line no-console
+      console.log('[restore] RANDOM ->', random.slug);
       setActiveSlug(random.slug);
       window.history.replaceState(window.history.state, '', `/station/${random.slug}`);
     } catch {
@@ -424,6 +429,17 @@ const NRadioContainer = ({ slug }: Props) => {
     return () => window.clearTimeout(retry);
   }, [station]);
 
+  // названия треков из ICY-метаданных: второе соединение к потоку
+  // (аудио играет своим элементом) — только для потоков с полным
+  // CORS-согласием; идёт при ВЫБРАННОЙ станции, независимо от play
+  const [trackTitle, setTrackTitle] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    setTrackTitle(undefined);
+    if (!icyTitlesSupported(station)) return undefined;
+    const reader = startIcyTitleReader(station.stream, (title) => setTrackTitle(title));
+    return () => reader.abort();
+  }, [station]);
+
   return (
     <NRadio
       title="FM0"
@@ -431,6 +447,7 @@ const NRadioContainer = ({ slug }: Props) => {
       station={station}
       error={error}
       playerState={playerState}
+      trackTitle={trackTitle}
       onPlay={play}
       onPause={pause}
       onLike={like}

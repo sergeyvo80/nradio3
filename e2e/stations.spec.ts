@@ -4,7 +4,7 @@ import { BASE, waitList, listState, openMenu, sortButton, filterButton } from '.
 
 test.describe('каталог станций', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto(BASE, { waitUntil: 'networkidle' });
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
     await waitList(page);
   });
 
@@ -40,7 +40,7 @@ test.describe('каталог станций', () => {
     const stored = JSON.parse(await page.evaluate(() => localStorage.getItem('listSort') || '{}'));
     expect(stored.all).toBe('last');
     // перезагрузка — сортировка восстановилась
-    await page.reload({ waitUntil: 'networkidle' });
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await waitList(page);
     await sortButton(page).click();
     await expect(page.locator('[class*="popup"] [class*="--active"]').first()).toContainText(/последнему проигрыванию|Last played/i);
@@ -87,13 +87,18 @@ test.describe('каталог станций', () => {
     await page.waitForTimeout(400);
     const saved = JSON.parse(await page.evaluate(() => localStorage.getItem('stations') || '[]')) as Array<{ slug: string; isLiked?: boolean }>;
     expect(saved.find((s) => s.slug === slug)?.isLiked).toBe(true);
-    // favorites первой секцией после перезагрузки
-    await page.reload({ waitUntil: 'networkidle' });
+    // favorites секцией СВЕРХУ «Все станции» после перезагрузки
+    // (блок «новых» станций плывёт выше всего — сверяем позиции)
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await waitList(page);
-    const firstSectionSlug = await page.evaluate(
-      () => (Array.from(document.querySelectorAll('li[data-slug]'))[0] as HTMLElement)?.dataset.slug as string,
-    );
-    expect(firstSectionSlug).toBe(slug);
+    await page.waitForFunction((s) => {
+      const items = Array.from(document.querySelectorAll<HTMLElement>('li[data-slug]'));
+      const liked = items.find((x) => x.dataset.slug === s);
+      const allHeader = Array.from(document.querySelectorAll('li[class*="sectionRow"]'))
+        .find((x) => /Все станции|All stations/.test(x.textContent || ''));
+      if (!liked || !allHeader) return false;
+      return liked.getBoundingClientRect().top < allHeader.getBoundingClientRect().top;
+    }, slug, { timeout: 10000 });
     // снять лайк
     await page.locator(`li[data-slug="${slug}"] button[class*="likeButton"]`).first().click();
     await page.waitForTimeout(400);
@@ -103,23 +108,24 @@ test.describe('каталог станций', () => {
 
   test('свёртка секции: список скрывается и возвращается, состояние в localStorage', async ({ page }) => {
     await page.locator('li[class*="sectionRow"] button[class*="collapseBtn"]').first().click();
-    await page.waitForTimeout(300);
-    expect(await page.locator('li[data-slug]').count()).toBe(0);
+    await page.waitForFunction(() => document.querySelectorAll('li[data-slug]').length === 0, { timeout: 10000 });
     const stored = JSON.parse(await page.evaluate(() => localStorage.getItem('sectionsCollapsed') || '{}'));
     expect(Object.values(stored).some(Boolean)).toBe(true);
-    await page.reload({ waitUntil: 'networkidle' });
-    // свёрнутое состояние пережило перезагрузку (секция есть, плашек нет)
-    await page.locator('li[class*="sectionRow"] button[class*="collapseBtn"]').first().waitFor({ timeout: 20000 });
-    expect(await page.locator('li[data-slug]').count()).toBe(0);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    // свёрнутое состояние пережило перезагрузку: SSR отдаёт все плашки,
+    // сохранённая свёртка применяется после гидрации — ждём её
+    await page.waitForFunction(
+      () => document.querySelectorAll('li[data-slug]').length === 0,
+      { timeout: 15000 },
+    );
     // развернуть обратно
     await page.locator('li[class*="sectionRow"] button[class*="collapseBtn"]').first().click();
-    await page.waitForTimeout(300);
-    expect(await page.locator('li[data-slug]').count()).toBeGreaterThan(100);
+    await page.waitForFunction(() => document.querySelectorAll('li[data-slug]').length > 100, { timeout: 10000 });
   });
 
   test('глубокая ссылка ?station=<слаг> открывает станцию и переписывает адрес', async ({ page }) => {
     const slug = 'drum-and-bass-bassdrive';
-    await page.goto(`${BASE}/?station=${slug}`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE}/?station=${slug}`, { waitUntil: 'domcontentloaded' });
     await waitList(page);
     await page.waitForTimeout(500);
     const st = await listState(page);
@@ -128,10 +134,10 @@ test.describe('каталог станций', () => {
   });
 
   test('последняя станция восстанавливается при старте (lastStation)', async ({ page }) => {
-    await page.goto(`${BASE}/?station=cinemix`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE}/?station=cinemix`, { waitUntil: 'domcontentloaded' });
     await waitList(page);
     await page.waitForTimeout(400);
-    await page.goto(BASE, { waitUntil: 'networkidle' });
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
     await waitList(page);
     await page.waitForTimeout(500);
     const st = await listState(page);

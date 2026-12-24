@@ -12,7 +12,6 @@ import useLang from '@/hooks/useLang';
 import { PRODUCT_VERSION, PRODUCT_VERSION_DATE } from '@/constants/version';
 import alignNextDevBadge from '@/utils/alignNextDevBadge';
 import { cycleStep, getServerStep, getStep, subscribeStep } from '../Visualizer/stepStore';
-import { useRouter } from 'next/navigation';
 
 import styles from './Header.module.scss';
 
@@ -46,13 +45,20 @@ const Header = memo(({ title, playerState }: Props) => {
   const step = useSyncExternalStore(subscribeStep, getStep, getServerStep);
 
   // логотип и FMØ — возврат на главную: открытая карточка станции
-  // сворачивается (чистит #open и флаг через событие), страница
-  // переключается на /
-  const router = useRouter();
+  // сворачивается (чистит #open и флаг через событие), адрес — «/».
+  // Без клиентской навигации: remount контейнера на главной запускал бы
+  // восстановление lastStation и уводил адрес на /station/<случайная>
   const goHome = useCallback(() => {
     window.dispatchEvent(new CustomEvent('nr-station-collapse'));
-    if (window.location.pathname !== '/') router.push('/');
-  }, [router]);
+    if (window.location.pathname !== '/') {
+      try {
+        window.history.replaceState(window.history.state, '', '/');
+        document.title = `FM0 — online radio`;
+      } catch {
+        // окружения без history API — остаёмся на месте
+      }
+    }
+  }, []);
 
   // бренд «FMØ»: ноль показан глифом Ø (зачёркнутая O из самого шрифта,
   // как в макете) — CSS-линия не нужна. Только в шапке: document.title

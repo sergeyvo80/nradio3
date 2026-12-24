@@ -37,7 +37,7 @@ test.describe('список станций: дёрганье при выборе
     });
     context = await browser.newContext();
     page = await context.newPage();
-    await page.goto(BASE, { waitUntil: 'networkidle' });
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
     // ждём гидрацию списка (126+ плашек)
     await page.waitForFunction(() => document.querySelectorAll('li[data-slug]').length > 50, { timeout: 20000 });
   });

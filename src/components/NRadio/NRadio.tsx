@@ -21,6 +21,8 @@ interface NRadioProps {
   station: StationInterface;
   stations: StationInterface[];
   playerState?: PlayerStateEnum;
+  /** название трека из ICY-метаданных потока (только CORS-станции) */
+  trackTitle?: string;
   onPlay: () => void;
   onPause: () => void;
   onLike: (slug: string) => void;
@@ -38,6 +40,7 @@ const NRadio = ({
   station,
   stations,
   playerState,
+  trackTitle,
   onPlay,
   onPause,
   onLike,
@@ -85,6 +88,7 @@ const NRadio = ({
       <Station
         station={station}
         playerState={playerState}
+        trackTitle={trackTitle}
         onPlay={onPlay}
         onPause={onPause}
         onLike={onLike}

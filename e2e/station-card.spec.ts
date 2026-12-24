@@ -7,7 +7,7 @@ const statsValues = (page: import('@playwright/test').Page) =>
 
 test.describe('карточка станции', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto(`${BASE}/station/drum-and-bass-bassdrive`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE}/station/drum-and-bass-bassdrive`, { waitUntil: 'domcontentloaded' });
     await waitList(page);
   });
 
@@ -35,7 +35,7 @@ test.describe('карточка станции', () => {
         },
       }));
     }, now);
-    await page.reload({ waitUntil: 'networkidle' });
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await waitList(page);
     // панель открыта по флагу предыдущей сессии? — нет: флаг снят. Разворачиваем
     await page.evaluate(() => {
@@ -61,7 +61,7 @@ test.describe('карточка станции', () => {
   });
 
   test('прямой вход с #open открывает развёрнутой', async ({ page }) => {
-    await page.goto(`${BASE}/station/cinemix#open`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE}/station/cinemix#open`, { waitUntil: 'domcontentloaded' });
     await waitList(page);
     await page.waitForTimeout(600);
     expect(await page.locator('[class*="stats"]').count()).toBeGreaterThan(0);
@@ -75,7 +75,7 @@ test.describe('карточка станции', () => {
     await page.waitForTimeout(400);
     // убираем хеш вручную — остаётся только флаг
     await page.evaluate(() => history.replaceState(null, '', location.pathname));
-    await page.reload({ waitUntil: 'networkidle' });
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await waitList(page);
     await page.waitForTimeout(600);
     // панель развёрнута из флага И адрес снова с #open
@@ -87,9 +87,9 @@ test.describe('карточка станции', () => {
     // развёрнутая панель перекрывает список, поэтому реальный путь смены
     // станции из неё — навигация: системный «назад» возвращает на список
     // два перехода, чтобы «назад» вернул на главную (а не в пустоту истории)
-    await page.goto(BASE, { waitUntil: 'networkidle' });
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
     await waitList(page);
-    await page.goto(`${BASE}/station/drum-and-bass-bassdrive`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE}/station/drum-and-bass-bassdrive`, { waitUntil: 'domcontentloaded' });
     await waitList(page);
     await page.evaluate(() => {
       document.querySelector('main[class*="Station"] h2')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -112,7 +112,7 @@ test.describe('карточка станции', () => {
   });
 
   test('логотип и FMØ возвращают на главную и сворачивают карточку', async ({ page }) => {
-    await page.goto(`${BASE}/station/cinemix#open`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE}/station/cinemix#open`, { waitUntil: 'domcontentloaded' });
     await waitList(page);
     await page.waitForTimeout(600);
     // клик по FMØ (titleButton в h1)
@@ -161,7 +161,7 @@ test.describe('карточка станции', () => {
     expect(bgAfter).not.toBe(bgBefore);
     expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('aurora');
     // перезагрузка — тема осталась
-    await page.reload({ waitUntil: 'networkidle' });
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await waitList(page);
     const bgReload = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg-color').trim());
     expect(bgReload).toBe(bgAfter);
