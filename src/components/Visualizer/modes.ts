@@ -32,7 +32,7 @@ export type ModeRenderer = (
 // Все режимы цветные; для wave дополнительно вернули монохромную волну
 // (фирменная синусоида компактной панели — она дефолт и сброс после
 // выхода из фуллскрина)
-export const MODES = ['bars', 'wave', 'aurora', 'ridges', 'pulse', 'orbs', 'vu', 'tree', 'treewave'] as const;
+export const MODES = ['bars', 'wave', 'aurora', 'ridges', 'pulse', 'orbs', 'vu', 'tree', 'treewave', 'dna'] as const;
 export type Mode = (typeof MODES)[number];
 
 export interface Step {
@@ -42,11 +42,12 @@ export interface Step {
 
 export const STEPS: Step[] = [
   { mode: 'treewave', colorful: true },
+  { mode: 'dna', colorful: true },
   { mode: 'tree', colorful: true },
   { mode: 'bars', colorful: true },
   { mode: 'wave', colorful: false },
   { mode: 'wave', colorful: true },
-  ...MODES.filter((m) => m !== 'bars' && m !== 'wave' && m !== 'tree' && m !== 'treewave').map((m) => ({ mode: m, colorful: true })),
+  ...MODES.filter((m) => m !== 'bars' && m !== 'wave' && m !== 'tree' && m !== 'treewave' && m !== 'dna').map((m) => ({ mode: m, colorful: true })),
 ];
 
 // монохромная волна — дефолт компактной панели
@@ -455,6 +456,200 @@ export const createTreeWave = (): ModeRenderer => {
     ctx.globalAlpha = 1;
 
     tree(ctx, w, h, dpr, t, spectrum);
+  };
+};
+
+// «ДНК» — двойная спираль, видимая СБОКУ (как в классических
+// анимациях): ось вертикальна по центру, основания лежат горизонтально
+// между двумя остовами, глубина (вращение вокруг оси) управляет
+// размером/яркостью шаров — передний крупный и яркий, задний мелкий.
+// Пары A/T/G/C в различимых цветах, ~10 пар на виток (B-DNA). Остовы —
+// непрерывные линии. Спираль плывёт вверх и медленно вращается; бас
+// ускоряет вращение и «дышит» радиусом, средние — свечение остовов,
+// верха — электроны; волна «транскрипции» расцепляет пары (перекладина
+// разрывается в центре с белой вспышкой). Без зависимостей.
+export const createDna = (): ModeRenderer => {
+  const TWIST = (Math.PI * 2) / 10;  // ~10 пар на виток (B-DNA)
+  const STEPS_ON_SCREEN = 15;        // видимых пар
+  const BASES = [
+    { hue: 350 },  // A — красно-розовый
+    { hue: 45 },   // T — янтарный
+    { hue: 140 },  // G — зелёный
+    { hue: 205 },  // C — голубой
+  ];
+  // правила Чаргаффа: A-T, T-A, G-C, C-G
+  const PAIRS = [[0, 1], [1, 0], [2, 3], [3, 2]];
+  const electrons = Array.from({ length: 30 }, (_, i) => ({
+    x: (i * 137) % 100 / 100,
+    y: (i * 71) % 100 / 100,
+    sp: 0.5 + (i * 37) % 10 / 8,
+    drift: (i * 53) % 20 / 40 - 0.25,
+  }));
+  let pos = 0;    // позиция ленты (в парах)
+  let spin = 0;   // вращение вокруг оси
+  let lastT = -1;
+
+  return (ctx, w, h, dpr, t, spectrum) => {
+    const cx = w / 2;
+    const unit = Math.min(w, h);
+    const dt = lastT < 0 ? 16 : Math.min(64, t - lastT);
+    lastT = t;
+    const bass = spectrum.energy(0);
+    const mid = spectrum.energy(1);
+    const treble = spectrum.energy(2);
+
+    pos += (0.004 + bass * 0.006) * dt;
+    spin += (0.00016 + bass * 0.00028) * dt;
+
+    ctx.clearRect(0, 0, w, h);
+
+    const spacing = h / STEPS_ON_SCREEN;
+    const frac = pos % 1;
+    const baseIdx = Math.floor(pos);
+
+    // наклон всей спирали ~8° для динамики
+    ctx.save();
+    ctx.translate(cx, h / 2);
+    ctx.rotate(-0.14);
+    ctx.translate(-cx, -h / 2);
+
+    // электроны: плавающие точки с дрейфом, разгон верхами
+    ctx.fillStyle = '#ffffff';
+    for (const e of electrons) {
+      const ey = ((e.y - t * 0.00003 * e.sp * (1 + treble)) % 1 + 1) % 1;
+      const ex = (e.x + Math.sin(t * 0.0002 * e.sp) * 0.02 + e.drift + 1) % 1;
+      ctx.globalAlpha = 0.16;
+      ctx.beginPath();
+      ctx.arc(ex * w, ey * h, 1.2 * dpr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // слои от задних к передним: глубина = sin(theta)
+    type Layer = { depth: number; draw: () => void };
+    const layers: Layer[] = [];
+
+    const R = unit * 0.3 * (1 + bass * 0.25); // «дыхание» радиуса от баса
+
+    for (let i = -1; i <= STEPS_ON_SCREEN + 1; i += 1) {
+      const y = h - (i - frac) * spacing - spacing / 2;
+      const idx = baseIdx + i;
+      if (y < -spacing || y > h + spacing) continue;
+      const theta = idx * TWIST + spin;
+      const dx = Math.cos(theta) * R;
+      const depth = Math.sin(theta);            // -1 зад ... +1 перед
+      const pair = PAIRS[((idx % PAIRS.length) + PAIRS.length) % PAIRS.length];
+      const band = ((idx % BANDS_) + BANDS_) % BANDS_;
+      const v = Math.max(0.08, spectrum.read(band, BANDS_));
+
+      // 3D: глубины двух концов пары зеркальны
+      const depth2 = -depth;
+      const size1 = 1 + depth * 0.45;
+      const size2 = 1 + depth2 * 0.45;
+      const alpha1 = 0.35 + (depth + 1) * 0.32;
+      const alpha2 = 0.35 + (depth2 + 1) * 0.32;
+      const x1 = cx + dx;
+      const x2 = cx - dx;
+
+      // волна «транскрипции»: ходит по экрану, расцепляет пары
+      const wy = ((t * 0.00011) % 1.4 - 0.2) * h;
+      const dw = Math.abs(y - wy) / (h * 0.16);
+      const unzip = dw < 1 ? 1 - dw : 0;
+
+      const c1 = `hsl(${BASES[pair[0]].hue} 85% ${55 + size1 * 8}%)`;
+      const c2 = `hsl(${BASES[pair[1]].hue} 85% ${55 + size2 * 8}%)`;
+      const ballR1 = unit * 0.021 * size1 * (1 + v * 0.7);
+      const ballR2 = unit * 0.021 * size2 * (1 + v * 0.7);
+
+      layers.push({
+        depth,
+        draw: () => {
+          // перекладина; у волны — разрыв в центре (пары расцепляются)
+          if (unzip > 0.05) {
+            const gap = unzip * 0.3;
+            ctx.lineWidth = Math.max(1, unit * 0.008);
+            ctx.strokeStyle = `hsl(${BASES[pair[0]].hue} 90% 68% / ${alpha1})`;
+            ctx.beginPath();
+            ctx.moveTo(x1, y);
+            ctx.lineTo(x1 + (x2 - x1) * (0.5 - gap), y);
+            ctx.stroke();
+            ctx.strokeStyle = `hsl(${BASES[pair[1]].hue} 90% 68% / ${alpha2})`;
+            ctx.beginPath();
+            ctx.moveTo(x2, y);
+            ctx.lineTo(x2 + (x1 - x2) * (0.5 - gap), y);
+            ctx.stroke();
+          } else {
+            const g = ctx.createLinearGradient(x1, y, x2, y);
+            g.addColorStop(0, c1);
+            g.addColorStop(1, c2);
+            ctx.strokeStyle = g;
+            ctx.globalAlpha = alpha1 * (0.55 + v * 0.45);
+            ctx.lineWidth = Math.max(1, unit * 0.009);
+            ctx.beginPath();
+            ctx.moveTo(x1, y);
+            ctx.lineTo(x2, y);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+          // два нуклеотида: передний крупный и яркий, задний мелкий
+          [[x1, c1, ballR1, alpha1], [x2, c2, ballR2, alpha2]].forEach((b) => {
+            const [bx, col, br, al] = b as [number, string, number, number];
+            ctx.fillStyle = col;
+            ctx.globalAlpha = al;
+            ctx.beginPath();
+            ctx.arc(bx, y, br, 0, Math.PI * 2);
+            ctx.fill();
+            if (unzip > 0.1) {
+              ctx.globalAlpha = al * unzip;
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath();
+              ctx.arc(bx, y, br * 0.5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+          });
+        },
+      });
+
+      // остовы: непрерывные линии между соседними парами (сегменты
+      // с глубиной — дифференциал 3D: у передних сегментов толще/ярче)
+      if (i > -1) {
+        const thetaPrev = theta - TWIST;
+        [0, Math.PI].forEach((off) => {
+          const dA = Math.sin(theta + off);
+          const dB = Math.sin(thetaPrev + off);
+          const xA = cx + Math.cos(theta + off) * R;
+          const xB = cx + Math.cos(thetaPrev + off) * R;
+          const depthSeg = (dA + dB) / 2;
+          const sizeAvg = 1 + depthSeg * 0.45;
+          const alphaSeg = 0.3 + (depthSeg + 1) * 0.32;
+          layers.push({
+            depth: depthSeg,
+            draw: () => {
+              ctx.strokeStyle = `hsl(210 30% ${58 + mid * 24}% / ${alphaSeg})`;
+              ctx.lineWidth = Math.max(1.2, unit * 0.009 * sizeAvg);
+              ctx.beginPath();
+              ctx.moveTo(xA, y);
+              ctx.lineTo(xB, y + spacing);
+              ctx.stroke();
+            },
+          });
+        });
+      }
+    }
+
+    layers.sort((a, b) => a.depth - b.depth);
+    layers.forEach((l) => l.draw());
+    ctx.restore();
+
+    // лёгкое свечение оси от баса
+    if (bass > 0.02) {
+      const g = ctx.createRadialGradient(cx, h / 2, 0, cx, h / 2, unit * (0.25 + bass * 0.25));
+      g.addColorStop(0, `hsl(205 60% 55% / ${bass * 0.14})`);
+      g.addColorStop(1, 'hsl(205 60% 55% / 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    }
   };
 };
 

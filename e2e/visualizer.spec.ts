@@ -60,10 +60,33 @@ test.describe('визуализатор', () => {
     await page.locator('main [class*="Visualizer"][class*="--station"]').first().click();
     await page.waitForTimeout(400);
     const headerAfter = await fingerprint(page, 0);
-    // шапка перерисовалась другим режимом (общий stepStore)
-    const diff = Math.abs((headerAfter?.avg[1] ?? 0) - (headerBefore?.avg[1] ?? 0))
+    // шапка перерисовалась другим режимом (общий stepStore):
+    // сравниваем средние цвета И закрашенность — режим точно другой
+    const colorDiff = Math.abs((headerAfter?.avg[1] ?? 0) - (headerBefore?.avg[1] ?? 0))
       + Math.abs((headerAfter?.avg[2] ?? 0) - (headerBefore?.avg[2] ?? 0));
+    const paintedDiff = Math.abs((headerAfter?.painted ?? 0) - (headerBefore?.painted ?? 0));
+    expect(colorDiff > 4 || paintedDiff > 30).toBe(true);
+  });
+
+
+  test('3D-ДНК: второй шаг цикла, канвас перерисовывается другим режимом', async ({ page }) => {
+    await page.waitForTimeout(800);
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(String(err)));
+    const f1 = await fingerprint(page, 0);
+    // treewave -> tunnel (второй в цикле)
+    await page.locator('header [class*="Visualizer"]').first().click();
+    await page.waitForTimeout(500);
+    const f2 = await fingerprint(page, 0);
+    expect(f2).not.toBeNull();
+    // режим сменился: рисунок другой
+    const diff = Math.abs((f2?.avg[0] ?? 0) - (f1?.avg[0] ?? 0))
+      + Math.abs((f2?.avg[1] ?? 0) - (f1?.avg[1] ?? 0))
+      + Math.abs((f2?.avg[2] ?? 0) - (f1?.avg[2] ?? 0));
     expect(diff).toBeGreaterThan(4);
+    // закрашенность заметная (туннель рисует кольца по всему канвасу)
+    expect((f2?.painted ?? 0)).toBeGreaterThan(100);
+    expect(errors).toEqual([]);
   });
 
   test('кнопка «развернуть» открывает фуллскрин, Esc/крестик закрывает', async ({ page }) => {

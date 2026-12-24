@@ -14,6 +14,7 @@ import {
   createRidges,
   createTree,
   createTreeWave,
+  createDna,
   createVU,
   type ModeRenderer,
   type Spectrum,
@@ -117,6 +118,7 @@ const Visualizer = memo(({ playerState, step, onCycle, variant = 'header' }: Pro
     const vu = createVU();
     const tree = createTree();
     const treeWave = createTreeWave();
+    const dna = createDna();
 
     // состояние полос: высоты и «пики» (падают медленно, как в Winamp)
     let vals: number[] = [];
@@ -183,7 +185,7 @@ const Visualizer = memo(({ playerState, step, onCycle, variant = 'header' }: Pro
 
       // режимы из общего Spectrum: спектр читается один раз за кадр,
       // лог-обход + псевдо-VU определены здесь
-      if (mode === 'aurora' || mode === 'ridges' || mode === 'pulse' || mode === 'orbs' || mode === 'vu' || mode === 'tree' || mode === 'treewave') {
+      if (mode === 'aurora' || mode === 'ridges' || mode === 'pulse' || mode === 'orbs' || mode === 'vu' || mode === 'tree' || mode === 'treewave' || mode === 'dna') {
         const renderer: ModeRenderer =
           mode === 'aurora' ? aurora
             : mode === 'ridges' ? ridges
@@ -191,7 +193,8 @@ const Visualizer = memo(({ playerState, step, onCycle, variant = 'header' }: Pro
                 : mode === 'orbs' ? orbs
                   : mode === 'vu' ? vu
                     : mode === 'treewave' ? treeWave
-                      : tree;
+                      : mode === 'dna' ? dna
+                        : tree;
 
         const data = new Uint8Array(analyserNode ? analyserNode.frequencyBinCount : 1024);
         if (analyserNode) analyserNode.getByteFrequencyData(data);
