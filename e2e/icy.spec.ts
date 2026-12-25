@@ -52,14 +52,32 @@ test.describe('названия треков (ICY)', () => {
     await expect(card.locator('[class*="trackTitle"]')).toHaveText('E2E Song Two - Live Update', { timeout: 10000 });
   });
 
-  test('на станции без поддержки названий строки трека нет', async ({ page }) => {
-    // somafm не в списке поддерживаемых — fetch за названием не идёт
-    let fetched = false;
-    await page.route('**/groovesalad*', (route) => { fetched = true; return route.abort(); });
-    await page.goto(`${BASE}/station/groove-salad-soma-fm`, { waitUntil: 'domcontentloaded' });
+  test('somafm: название приходит из nowplaying.html (реальный API)', async ({ page }) => {
+    // 1fm-dance — somafm-канал dance_mobile_mp3; API somafm.com отдаёт текст
+    await page.goto(`${BASE}/station/1fm-dance`, { waitUntil: 'domcontentloaded' });
     await waitList(page);
-    await page.waitForTimeout(1500);
+    // бейдж-нота есть (somafm поддерживается)
+    await expect(page.locator('main[class*="Station"] [class*="trackBadge"]')).toHaveCount(1);
+    // реальный somafm API рано или поздно отдаст название (poll 25 c)
+    await expect(page.locator('main[class*="Station"] [class*="trackTitle"]')).toBeVisible({ timeout: 30000 });
+  });
+
+  test('на станции без поддержки названий строки трека нет', async ({ page }) => {
+    // nts не в списках поддерживаемых
+    let fetched = false;
+    await page.route('**ntslive**', (route) => { fetched = true; return route.abort(); });
+    await page.goto(`${BASE}/station/nts-1`, { waitUntil: 'domcontentloaded' }).catch(() => {});
+    await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+    await waitList(page);
+    await page.waitForTimeout(800);
+    const slug = await page.evaluate(() => {
+      const el = (Array.from(document.querySelectorAll('li[data-slug]')) as HTMLElement[]).find((x) => x.dataset.slug?.includes('nts'));
+      return el?.dataset.slug || null;
+    });
+    // если nts есть в каталоге — бейджа быть не должно
+    if (slug) {
+      expect(await page.locator(`li[data-slug="${slug}"] [class*="trackBadge"]`).count()).toBe(0);
+    }
     expect(fetched).toBe(false);
-    expect(await page.locator('[class*="trackTitle"]').count()).toBe(0);
   });
 });

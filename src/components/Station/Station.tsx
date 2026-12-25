@@ -8,7 +8,7 @@ import getStationSource from '@/utils/getStationSource';
 import getStationDescription from '@/utils/getStationDescription';
 import { isStationNew } from '@/utils/newStations';
 import { getLiveStat, startPlayTimer, stopPlayTimer, tickPlayTimer, type PlayStat } from '@/api/playStats';
-import { icyTitlesSupported, startIcyTitleReader } from '@/api/icyTitles';
+import { trackTitlesSupported } from '@/api/icyTitles';
 import useLang from '@/hooks/useLang';
 import LiveEq from '../LiveEq/LiveEq';
 import Visualizer from '../Visualizer/Visualizer';
@@ -121,8 +121,8 @@ const Station = memo(({
   // достаточно состояния (сэрверный рендер совпадает: expanded = false)
   const liveStats = expanded ? getLiveStat(station.slug) : stats;
 
-  // станция из ICY-списка — показывает индикатор названий треков
-  const trackSupported = icyTitlesSupported(station);
+  // станция с названиями треков (ICY/SomaFM/Icecast-stats) — индикатор
+  const trackSupported = trackTitlesSupported(station);
 
   useEffect(() => {
     // первая загрузка: применяем из раута (#open) или из localStorage —

@@ -1,5 +1,5 @@
 // ICY-парсер: машина состояний байтового потока
-import { createIcyMetaParser, icyTitlesSupported } from '../api/icyTitles';
+import { createIcyMetaParser, trackTitlesSupported, trackSourceMode } from '../api/icyTitles';
 import StationInterface from '@/types/StationInterface';
 
 const station = (stream: string): StationInterface => ({
@@ -12,10 +12,23 @@ const station = (stream: string): StationInterface => ({
   stream,
 });
 
-describe('icyTitlesSupported', () => {
-  it('поддерживает поток из списка и не поддерживает чужой', () => {
-    expect(icyTitlesSupported(station('https://strm112.1.fm/dance_mobile_mp3'))).toBe(true);
-    expect(icyTitlesSupported(station('https://ice.somafm.com/groovesalad-128-mp3'))).toBe(false);
+describe('trackSourceMode', () => {
+  it('icy-список: 1.FM — icy', () => {
+    expect(trackSourceMode(station('https://strm112.1.fm/dance_mobile_mp3'))).toBe('icy');
+  });
+  it('somafm-стрим — somafm', () => {
+    expect(trackSourceMode(station('https://ice6.somafm.com/groovesalad-128-mp3'))).toBe('somafm');
+  });
+  it('hirschmilch xfer — status (icecast stats)', () => {
+    expect(trackSourceMode(station('https://xfer.hirschmilch.de:8001/progressive.mp3'))).toBe('status');
+  });
+  it('неизвестный поток — none (названий нет)', () => {
+    expect(trackSourceMode(station('https://ice.somafm.com/groovesalad-128-mp3'))).toBe('somafm');
+    expect(trackSourceMode(station('https://stream-relay-geo.ntslive.net/stream'))).toBe('none');
+  });
+  it('trackTitlesSupported: somafm да, nts нет', () => {
+    expect(trackTitlesSupported(station('https://ice6.somafm.com/poptron-128-mp3'))).toBe(true);
+    expect(trackTitlesSupported(station('https://stream-relay-geo.ntslive.net/stream'))).toBe(false);
   });
 });
 

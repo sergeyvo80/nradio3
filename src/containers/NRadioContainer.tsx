@@ -14,7 +14,7 @@ import { getDisplayTitle } from '@/utils/getStationSource';
 import { initTheme } from '@/theme/theme';
 import { hideSplash } from '@/api/splash';
 import { clearListeningFlag, recordPlay, startPlayTimer, stopPlayTimer, tickPlayTimer } from '@/api/playStats';
-import { icyTitlesSupported, startIcyTitleReader } from '@/api/icyTitles';
+import { startTrackTitleReader, trackTitlesSupported } from '@/api/icyTitles';
 import { getVisualizerAudio, resumeVisualizer, probeCorsStream, visualizerContextState, isAnalyserSilent } from '@/api/visualizerEngine';
 
 const LAST_STATION_KEY = 'lastStation';
@@ -437,8 +437,8 @@ const NRadioContainer = ({ slug }: Props) => {
   const [trackTitle, setTrackTitle] = useState<string | undefined>(undefined);
   useEffect(() => {
     setTrackTitle(undefined);
-    if (!icyTitlesSupported(station)) return undefined;
-    const reader = startIcyTitleReader(station.stream, (title) => setTrackTitle(title));
+    if (!trackTitlesSupported(station)) return undefined;
+    const reader = startTrackTitleReader(station, (title: string) => setTrackTitle(title));
     return () => reader.abort();
   }, [station]);
 
