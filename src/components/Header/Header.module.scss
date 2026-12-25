@@ -146,6 +146,65 @@
   margin-left: auto;
 }
 
+
+// поиск в шапке: кнопка-лупа ЛЕВЕЕ «⋮»; строка ввода — в выпадающем
+// окне под шапкой (absolute): вьюпорт не расширяется
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.searchButton {
+  color: var(--item-color);
+  opacity: 0.55;
+
+  &:hover,
+  &.--active {
+    opacity: 1;
+  }
+}
+
+.searchDropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 210;
+  padding: 13px 15.6px;
+  background-color: var(--second-bg-color);
+  border: var(--border-color) solid 1px;
+  border-radius: 13px;
+  box-shadow: 0 4px 16px 0 var(--shadow-color);
+
+  @media #{main.$mob} {
+    top: calc(100% + main.vwMax(8px));
+    padding: main.vwMax(10.4px) main.vwMax(13px);
+    border-radius: main.vwMax(13px);
+  }
+}
+
+.searchInput {
+  // +30% к форме и шрифту (было 140/280, 5/10, 8, 13.2)
+  width: clamp(182px, 34vw, 364px);
+  padding: 6.5px 13px;
+  border: var(--border-color) solid 1px;
+  border-radius: 10.4px;
+  background-color: var(--bg-color);
+  color: var(--item-color);
+  font-size: 17.2px;
+  outline: none;
+
+  &::placeholder {
+    color: var(--item-color);
+    opacity: 0.4;
+  }
+
+  @media #{main.$mob} {
+    width: main.vwMax(221px);
+    font-size: main.vwMax(15.6px);
+  }
+}
+
 .menuButton {
   // как в макете: приглушённые точки
   color: var(--item-color);

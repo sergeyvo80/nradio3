@@ -8,6 +8,8 @@ import styles from './StationSelector.module.scss';
 
 interface Props {
   stations: StationInterface[];
+  /** поисковый запрос из шапки (название/теги/радио) */
+  searchQuery?: string;
   slug: string;
   // slug станции, которая реально воспроизводится (для эквалайзера в списке)
   playingSlug?: string;
@@ -21,6 +23,7 @@ interface Props {
 
 const StationSelector = ({
   stations,
+  searchQuery,
   slug,
   playingSlug,
   playerState,
@@ -33,6 +36,7 @@ const StationSelector = ({
   <nav className={`${styles.StationSelector} StationSelector`}>
     <StationList
       stations={stations}
+      searchQuery={searchQuery}
       slug={slug}
       playingSlug={playingSlug}
       playerState={playerState}

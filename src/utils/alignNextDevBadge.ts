@@ -7,7 +7,9 @@ const PORTAL_SELECTOR = 'nextjs-portal';
 const BADGE_ID = 'devtools-indicator';
 const FALLBACK_SIZE = 36;
 // отступ от левого края dev-слота до правого края индикатора (там начинается
-// уменьшенная кнопка TanStack — см. .devTools в Header.module.scss)
+// уменьшенная кнопка TanStack — см. .devTools в Header.module.scss);
+// dev-слот стоит ЛЕВЕЕ лупы и «⋮»;
+// dev-слот стоит ЛЕВЕЕ лупы и «⋮»
 const BADGE_GAP = 32;
 const SYNC_MS = 1000;
 

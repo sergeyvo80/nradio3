@@ -6,6 +6,7 @@ import StationInterface from '@/types/StationInterface';
 import PlayerStateEnum from '@/types/PlayerStateEnum';
 import useLang from '@/hooks/useLang';
 import { getLocalStorage, setLocalStorage } from '@/api/localStorage';
+import getStationSource from '@/utils/getStationSource';
 import { collectTagOptions, filterByTags, sortStations } from '@/utils/stationList';
 import { isStationNew, partitionNew } from '@/utils/newStations';
 
@@ -17,6 +18,8 @@ import styles from './StationSelectorList.module.scss';
 
 interface Props {
   stations: StationInterface[];
+  /** поисковый запрос из шапки (название/теги/радио) */
+  searchQuery?: string;
   slug: string;
   // slug станции, которая реально воспроизводится (для эквалайзера в списке)
   playingSlug?: string;
@@ -126,6 +129,7 @@ const renderGroup = (
 // с мультивыбором. Favorites по умолчанию отсортирован по last play
 const StationSelectorList = ({
   stations,
+  searchQuery,
   slug,
   playingSlug,
   playerState,
@@ -137,6 +141,25 @@ const StationSelectorList = ({
 }: Props) => {
   const liked = useMemo(() => stations.filter((station) => station.isLiked), [stations]);
   const rest = useMemo(() => stations.filter((station) => !station.isLiked), [stations]);
+
+  // поиск из шапки: название станции, теги и радио-источник; регистр
+  // не важен; пустой запрос ничего не фильтрует
+  const normalizedQuery = (searchQuery || '').trim().toLowerCase();
+  const matchesSearch = useCallback((station: StationInterface): boolean => {
+    if (!normalizedQuery) return true;
+    const source = getStationSource(station);
+    return station.title.toLowerCase().includes(normalizedQuery)
+      || station.tags.some((tag) => tag.toLowerCase().includes(normalizedQuery))
+      || (source !== 'local' && source.toLowerCase().includes(normalizedQuery));
+  }, [normalizedQuery]);
+  const likedSearched = useMemo(
+    () => (normalizedQuery ? liked.filter(matchesSearch) : liked),
+    [liked, matchesSearch, normalizedQuery],
+  );
+  const restSearched = useMemo(
+    () => (normalizedQuery ? rest.filter(matchesSearch) : rest),
+    [rest, matchesSearch, normalizedQuery],
+  );
   const { t } = useLang();
 
   // сортировки: у каждого списка своя; favorites по умолчанию —
@@ -258,19 +281,19 @@ const StationSelectorList = ({
   }, []);
 
   // каталоги тегов каждого списка — считаются по своему набору станций
-  const favTagOptions = useMemo(() => collectTagOptions(liked), [liked]);
+  const favTagOptions = useMemo(() => collectTagOptions(likedSearched), [likedSearched]);
   // у All stations каталог и база зависят от «w/o favorites»:
   // отмечено — понравившиеся скрыты (как раньше), снято — они тоже в списке
   const allBase = useMemo(
-    () => (woFav ? rest : stations),
-    [woFav, rest, stations],
+    () => (woFav ? restSearched : stations.filter(matchesSearch)),
+    [woFav, restSearched, stations, matchesSearch],
   );
   const allTagOptions = useMemo(() => collectTagOptions(allBase), [allBase]);
 
   // фильтрация: станция подходит, если у неё есть хоть один выбранный тег
   const likedFiltered = useMemo(
-    () => filterByTags(liked, favTags),
-    [liked, favTags],
+    () => filterByTags(likedSearched, favTags),
+    [likedSearched, favTags],
   );
   const filtered = useMemo(
     () => filterByTags(allBase, allTags),
@@ -493,13 +516,13 @@ const StationSelectorList = ({
           onPlay,
           onPause,
           onDeleteStation,
-          liked.length > 0 ? t('favorites') : undefined,
-          liked.length > 0 ? favControls : undefined,
+          likedSearched.length > 0 || (normalizedQuery && liked.length > 0) ? t('favorites') : undefined,
+          likedSearched.length > 0 || (normalizedQuery && liked.length > 0) ? favControls : undefined,
           t('nothingFound'),
           collapsed.fav,
           () => toggleCollapsed('fav'),
           { collapsed: t('expand'), expanded: t('collapse') },
-          liked.length,
+          likedSearched.length,
           t('of'),
         )}
         {renderGroup(
@@ -519,9 +542,9 @@ const StationSelectorList = ({
           collapsed.all,
           () => toggleCollapsed('all'),
           { collapsed: t('expand'), expanded: t('collapse') },
-          // знаменатель счётчика — ВСЕ станции каталога (126), числитель —
-          // сколько после фильтров: «120 of 126» при активном w/o favorites
-          stations.length,
+          // знаменатель счётчика — вся база (после поиска, до тегов),
+          // числитель — после всех фильтров
+          allBase.length,
           t('of'),
         )}
       </ul>

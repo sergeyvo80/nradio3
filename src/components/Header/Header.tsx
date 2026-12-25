@@ -1,6 +1,6 @@
 import React, { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEllipsisVertical } from '@fortawesome/free-solid-svg-icons';
+import { faEllipsisVertical, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 
 import ColorPicker from '../ColorPicker/ColorPicker';
@@ -18,23 +18,33 @@ import styles from './Header.module.scss';
 interface Props {
   title: string;
   playerState?: PlayerStateEnum;
+  /** поисковый запрос (поднимается в NRadio) + флаг открытой строки */
+  searchQuery?: string;
+  searchOpen?: boolean;
+  onSearchToggle: () => void;
+  onSearchChange: (value: string) => void;
   onOpenAbout: () => void;
   onOpenNewStation: () => void;
 }
 
-const Header = memo(({ title, playerState }: Props) => {
+const Header = memo(({ title, playerState, searchQuery = '', searchOpen = false, onSearchToggle, onSearchChange }: Props) => {
   const { t } = useLang();
   // dev-бейджи (React Query Devtools и индикатор Next) — только в dev-сборке;
   // process.env.NODE_ENV инлайнится при сборке, в проде ветка вырезается
   const isDev = process.env.NODE_ENV !== 'production';
   const devToolsRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  // авто-фокус строки поиска при открытии
+  useEffect(() => {
+    if (searchOpen) searchInputRef.current?.focus();
+  }, [searchOpen]);
   // выпадающее меню «⋮»: пикер цвета + версия продукта
   const [menuOpen, setMenuOpen] = useState(false);
   const toggleMenu = useCallback(() => setMenuOpen(prev => !prev), []);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
 
   // индикатор dev-режима Next прибит к углу вьюпорта — подтягиваем его к
-  // dev-зоне в шапке (см. utils/alignNextDevBadge)
+  // dev-зоне в шапке (слева от лупы и «⋮», см. utils/alignNextDevBadge)
   useEffect(() => {
     if (!isDev || !devToolsRef.current) return undefined;
     return alignNextDevBadge(devToolsRef.current);
@@ -99,13 +109,40 @@ const Header = memo(({ title, playerState }: Props) => {
       <div className={styles.menu}>
         {/* подложка на весь экран: клик вне меню закрывает его */}
         {menuOpen && <div className={styles.menuCover} onClick={closeMenu} aria-hidden="true" />}
-        {/* dev-бейджи слева от «⋮» (только в dev): кнопка React Query Devtools,
-            рядом — индикатор Next (его позицию выравнивает alignNextDevBadge) */}
+        {/* dev-бейджи (только в dev) ЛЕВЕЕ лупы и «⋮»: кнопка React Query
+            Devtools, рядом — индикатор Next (выравнивает alignNextDevBadge) */}
         {isDev && (
           <div className={styles.devTools} ref={devToolsRef}>
             <ReactQueryDevtools buttonPosition="relative" initialIsOpen={false} />
           </div>
         )}
+        {/* поиск: иконка ЛЕВЕЕ «⋮»; строка ввода — в выпадающем окне
+            (position absolute, не расширяет вьюпорт) */}
+        <div className={[styles.search, searchOpen ? styles['--open'] : ''].join(' ')}>
+          <button
+            type="button"
+            className={`iconButton ${styles.searchButton} ${searchQuery ? styles['--active'] : ''}`}
+            onClick={() => onSearchToggle()}
+            aria-label={t('search')}
+            aria-expanded={searchOpen}
+          >
+            <FontAwesomeIcon icon={faMagnifyingGlass} aria-hidden="true" />
+          </button>
+          {searchOpen && (
+            <div className={styles.searchDropdown}>
+              <input
+                ref={searchInputRef}
+                type="text"
+                className={styles.searchInput}
+                value={searchQuery}
+                onChange={(e) => onSearchChange(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Escape') onSearchChange(''); }}
+                placeholder={t('searchPlaceholder')}
+                aria-label={t('search')}
+              />
+            </div>
+          )}
+        </div>
         <button
           type="button"
           className={`iconButton ${styles.menuButton}`}

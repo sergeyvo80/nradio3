@@ -57,6 +57,8 @@ describe('Page', () => {
       <AppRouterContext.Provider value={mockRouter}>
         <NRadio
           title="FM0"
+        searchQuery=""
+        onSearchChange={() => {}}
           stations={stations}
           station={stations[0]}
           // error={error}

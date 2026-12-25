@@ -21,6 +21,9 @@ interface NRadioProps {
   station: StationInterface;
   stations: StationInterface[];
   playerState?: PlayerStateEnum;
+  /** поисковый запрос (шапка -> фильтр списков) */
+  searchQuery: string;
+  onSearchChange: (value: string) => void;
   /** название трека из ICY-метаданных потока (только CORS-станции) */
   trackTitle?: string;
   onPlay: () => void;
@@ -40,6 +43,8 @@ const NRadio = ({
   station,
   stations,
   playerState,
+  searchQuery,
+  onSearchChange,
   trackTitle,
   onPlay,
   onPause,
@@ -52,6 +57,8 @@ const NRadio = ({
   const [isOpenAbout, setIsOpenAbout] = useState<boolean>(false);
   const [isOpenNewStation, setIsOpenNewStation] = useState<boolean>(false);
   const [isSent, setIsSent] = useState<boolean>(false);
+  // поиск: открыт ли ввод; ТЕКСТ живёт в контейнере (прокидывается)
+  const [searchOpen, setSearchOpen] = useState<boolean>(false);
   const { t } = useLang();
   const toggleAboutHandler = () => setIsOpenAbout(!isOpenAbout);
   const toggleOpenNewStation = useCallback(() => {
@@ -70,11 +77,19 @@ const NRadio = ({
       <Header
         title={title}
         playerState={playerState}
+        searchQuery={searchQuery}
+        searchOpen={searchOpen}
+        onSearchToggle={() => {
+          setSearchOpen((prev) => !prev);
+          if (searchOpen) onSearchChange('');
+        }}
+        onSearchChange={onSearchChange}
         onOpenAbout={toggleAboutHandler}
         onOpenNewStation={toggleOpenNewStation}
       />
       <StationSelector
         stations={stations}
+        searchQuery={searchQuery}
         slug={station.slug}
         // эквалайзер в списке — только у реально играющей станции
         playingSlug={playerState === PlayerStateEnum.Playing ? station.slug : undefined}

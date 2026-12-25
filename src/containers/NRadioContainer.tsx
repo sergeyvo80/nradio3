@@ -59,6 +59,8 @@ const NRadioContainer = ({ slug }: Props) => {
   // переключение — без обращения к серверу (важно для офлайна);
   // серверный prop slug — только стартовое значение (SSR/ прямой заход по ссылке)
   const [activeSlug, setActiveSlug] = useState<string>(slug);
+  // поисковый запрос из шапки (фильтр списков: название/теги/радио)
+  const [searchQuery, setSearchQuery] = useState('');
   const [station, setStation] = useState<StationInterface>(() =>
     stations.find((station: StationInterface) => station.slug === slug) || stationData
   );
@@ -447,6 +449,8 @@ const NRadioContainer = ({ slug }: Props) => {
       station={station}
       error={error}
       playerState={playerState}
+      searchQuery={searchQuery}
+      onSearchChange={setSearchQuery}
       trackTitle={trackTitle}
       onPlay={play}
       onPause={pause}
