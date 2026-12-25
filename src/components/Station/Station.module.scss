@@ -275,9 +275,13 @@
 .trackBadge {
   flex: none;
   color: var(--item-color);
-  opacity: 0.35;
-  font-size: 15px;
+  opacity: 0.45;
+  font-size: 18px;
   cursor: default;
+
+  @media #{main.$mob} {
+    font-size: main.vwMax(14px);
+  }
 
   &.--on {
     color: var(--current-color);

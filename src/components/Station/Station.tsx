@@ -279,6 +279,17 @@ const Station = memo(({
                 <LiveEq variant="player" />
               </button>
             )}
+            {/* индикатор названий треков: как в списке — последний в ряду
+                заголовка (после бейджа «Новая»), тусклая, при активном
+                названии — акцентом */}
+            {trackSupported && (
+              <span
+                className={[styles.trackBadge, trackTitle ? styles['--on'] : ''].join(' ')}
+                title={t('trackTitles')}
+              >
+                <FontAwesomeIcon icon={faMusic} aria-hidden="true" />
+              </span>
+            )}
             {/* кнопки справа в строке заголовка — ОДИНАКОВО в обоих видах:
                 развёрнутый: звезда + мишень + сворачивание;
                 свёрнутый: звезда + мишень + развернуть (как в развёрнутом,
@@ -319,17 +330,6 @@ const Station = memo(({
               >
                 <FontAwesomeIcon icon={faExpand} aria-hidden="true" />
               </button>
-            )}
-            {/* индикатор названий треков: станция из ICY-списка (шлёт
-                названия) — ПОСЛЕДНЯЯ иконка в строке заголовка; тусклая
-                всегда, при активном названии — акцентом */}
-            {trackSupported && (
-              <span
-                className={[styles.trackBadge, trackTitle ? styles['--on'] : ''].join(' ')}
-                title={t('trackTitles')}
-              >
-                <FontAwesomeIcon icon={faMusic} aria-hidden="true" />
-              </span>
             )}
           </div>
           {/* строка меты: битрейт + теги (радио — третьей строкой) */}
