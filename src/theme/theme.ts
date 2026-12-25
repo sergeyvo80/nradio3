@@ -4,6 +4,8 @@ import { applyCustomColors } from './customTheme';
 import { persistThemeVars } from './themeVars';
 
 // Темы продукта (см. макет public/design-mockup.html):
+// - winamp   — классический Winamp 2.x (Bento): сине-серые панели, зелёный
+//              LED-дисплей, золотистый текст
 // - yaru     — современный Ubuntu (Yaru): графитово-фиолетовый, оранжевый акцент
 // - aurora   — классический терминал Ubuntu: фиолетовый #300A24, тёплый оранжевый
 // - midnight — глубокий индиго-нави, серебряный акцент (лого/play), орхидея для лайков
@@ -15,7 +17,7 @@ import { persistThemeVars } from './themeVars';
 // Переключение — в меню «⋮» шапки (ThemeSwitcher), выбор хранится в localStorage('theme').
 
 export const THEME_KEY = 'theme';
-export type ThemeName = 'yaru' | 'aurora' | 'midnight' | 'forest' | 'day' | 'sage' | 'gigachat' | 'custom';
+export type ThemeName = 'yaru' | 'aurora' | 'midnight' | 'forest' | 'day' | 'sage' | 'gigachat' | 'winamp' | 'custom';
 export const THEME_EVENT = 'nr-theme-change';
 
 // палитры named-тем (нужны переключателю: свотч цвета в кнопке темы)
@@ -148,6 +150,29 @@ export const THEMES: Record<Exclude<ThemeName, 'custom'>, ColorsInterface> = {
     // бирюзовый: лайкнутые звёзды, подписи станций, версия в меню
     '--positive-color': '#3CE0C8',
   },
+  winamp: {
+    // классический Winamp 2.x (Bento): тёмные сине-серые панели, зелёный
+    // «цифровой» LED-дисплей (лого/FM0/play), золотистые заголовки станций
+    // и янтарные теги — как титульные надписи скина
+    '--bg-color': '#15191D',
+    '--second-bg-color': '#242B31',
+    // приглушённый сине-серый бордер, как рамки Bento
+    '--border-color': '#3A4650',
+    // зелёный LED: лого, FM0, play, планка текущей станции
+    '--current-color': '#00E17D',
+    '--shadow-color': '#00000090',
+    '--error-bg-color': '#2E0D0D',
+    '--error-border-color': '#5C1E1E',
+    '--error-color': '#E98A8A',
+    // золотистые заголовки (названия станций — как дисплей песни)
+    '--color': '#D8CFB8',
+    '--item-color': '#D8CFB8',
+    // названия станций — тёплое золото (сильнее, чем item)
+    '--link-color': '#E8D9A8',
+    '--visited-color': '#9BA6A3',
+    // LED-грин: лайкнутые звёзды, подписи станций, версия в меню
+    '--positive-color': '#3BE08B',
+  },
 };
 
 // применяет набор переменных темы на корень документа
@@ -213,7 +238,7 @@ export const getTheme = (): ThemeName => {
       return 'custom';
     }
     const saved = window.localStorage.getItem(THEME_KEY);
-    if (saved && ['yaru', 'aurora', 'midnight', 'forest', 'day', 'sage', 'gigachat'].includes(saved)) {
+    if (saved && ['yaru', 'aurora', 'midnight', 'forest', 'day', 'sage', 'gigachat', 'winamp'].includes(saved)) {
       return saved as ThemeName;
     }
   } catch {

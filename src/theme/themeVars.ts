@@ -20,6 +20,7 @@ const SPLASH_FALLBACK: Record<string, { bg: string; accent: string }> = {
   forest: { bg: '#0A1B12', accent: '#4ED88C' },
   day: { bg: '#F3F2F6', accent: '#E95420' },
   sage: { bg: '#EAF1E8', accent: '#1F8A50' },
+  winamp: { bg: '#1B2126', accent: '#00E17D' },
 };
 
 export const THEME_BOOTSTRAP_SCRIPT = [
