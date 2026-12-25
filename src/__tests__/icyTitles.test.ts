@@ -23,8 +23,15 @@ describe('trackSourceMode', () => {
     expect(trackSourceMode(station('https://xfer.hirschmilch.de:8001/progressive.mp3'))).toBe('status');
   });
   it('неизвестный поток — none (названий нет)', () => {
-    expect(trackSourceMode(station('https://ice.somafm.com/groovesalad-128-mp3'))).toBe('somafm');
     expect(trackSourceMode(station('https://stream-relay-geo.ntslive.net/stream'))).toBe('none');
+  });
+  it('icy-fixed: technobase-семья; infomaniak/airtime/fluxfm/brokenbeats — none', () => {
+    expect(trackSourceMode(station('https://listen.technobase.fm/tunein-mp3'))).toBe('icy-fixed');
+    expect(trackSourceMode(station('https://listen.housetime.fm/tunein-mp3'))).toBe('icy-fixed');
+    expect(trackSourceMode(station('https://tsfjazz.ice.infomaniak.ch/tsfjazz-high.mp3'))).toBe('none');
+    expect(trackSourceMode(station('https://streams.fluxfm.de/FluxFM/mp3-320/stream/'))).toBe('none');
+    expect(trackSourceMode(station('https://stream.brokenbeats.net/tune'))).toBe('none');
+    expect(trackSourceMode(station('https://chill.out.airtime.pro/chill_a'))).toBe('none');
   });
   it('trackTitlesSupported: somafm да, nts нет', () => {
     expect(trackTitlesSupported(station('https://ice6.somafm.com/poptron-128-mp3'))).toBe(true);

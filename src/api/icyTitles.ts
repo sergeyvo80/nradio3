@@ -59,12 +59,13 @@ const STATUS_HOSTS: ReadonlySet<string> = new Set([
 ]);
 
 /** режим источника названий для станции */
-export type TrackSourceMode = 'icy' | 'somafm' | 'status' | 'none';
+export type TrackSourceMode = 'icy' | 'icy-fixed' | 'somafm' | 'status' | 'none';
 
 export const trackSourceMode = (station: StationInterface): TrackSourceMode => {
   if (ICY_STREAMS.has(station.stream)) return 'icy';
   if (somafmChannel(station.stream)) return 'somafm';
   if (STATUS_HOSTS.has(station.stream.slice(0, station.stream.indexOf('/', 8)))) return 'status';
+  if (fixedIcy(station.stream) !== null) return 'icy-fixed';
   return 'none';
 };
 
@@ -75,16 +76,17 @@ export const trackTitlesSupported = (station: StationInterface): boolean =>
 /** станция из списка ICY (для старого API совместимости) */
 export const icyTitlesSupported = trackTitlesSupported;
 
-/** читалка ICY-потока (второй fetch) */
+/** читалка ICY-потока (второй fetch); metaintFix — захардкоженное значение */
 const startIcyTitleReader = (
   url: string,
   onTitle: (title: string) => void,
+  metaintFix: number | null = null,
 ): { abort: () => void } => {
   const controller = new AbortController();
   (async () => {
     try {
       const resp = await fetch(url, { headers: { 'Icy-MetaData': '1' }, signal: controller.signal });
-      const metaint = Number(resp.headers.get('icy-metaint') || 0);
+      const metaint = metaintFix ?? Number(resp.headers.get('icy-metaint') || 0);
       if (!metaint || !resp.body) return;
       const reader = resp.body.getReader();
       let audioLeft = metaint;
@@ -117,6 +119,26 @@ const startIcyTitleReader = (
     }
   })();
   return { abort: () => controller.abort() };
+};
+
+// 4) ICY с ЗАХАРДКОЖЕННЫМ metaint: сервер отдаёт icy-metaint, но не
+// выставляет Access-Control-Expose-Headers — браузер не прочтёт значение.
+// Preflight при этом разрешает icy-metadata (проверено 25.12.2026),
+// поэтому fetch с Icy-MetaData: 1 проходит, а metaint фиксирован по хосту:
+// станция -> { url (без preflight-redirect), metaint }
+// preflight-redirect запрещён CORS: если tunein-URL отдаёт 302, ходим
+// сразу на финальный хост (checked 25.12.2026)
+const FIXED_ICY: ReadonlyArray<{ match: string; url: string; metaint: number }> = [
+  // TechnoBase-семья (tunein-mp3 отдаёт 302 на tb-group.fm)
+  { match: 'listen.technobase.fm', url: 'https://listener3.mp3.tb-group.fm/tb.mp3', metaint: 16000 },
+  { match: 'listen.housetime.fm', url: 'https://listener3.mp3.tb-group.fm/ht.mp3', metaint: 16000 },
+  { match: 'listen.trancebase.fm', url: 'https://listener3.mp3.tb-group.fm/trb.mp3', metaint: 16000 },
+  { match: 'listen.hardbase.fm', url: 'https://listener3.mp3.tb-group.fm/hb.mp3', metaint: 16000 },
+];
+
+const fixedIcy = (stream: string): { url: string; metaint: number } | null => {
+  const found = FIXED_ICY.find((f) => stream.includes(f.match));
+  return found ? { url: found.url || stream, metaint: found.metaint } : null;
 };
 
 // период HTTP-опроса
@@ -190,9 +212,10 @@ export const startTrackTitleReader = (
   const mode = trackSourceMode(station);
   const reader =
     mode === 'icy' ? startIcyTitleReader(station.stream, onTitle)
-      : mode === 'somafm' ? pollSomaFM(somafmChannel(station.stream) as string, onTitle)
-        : mode === 'status' ? pollStatusJson(station.stream, onTitle)
-          : null;
+      : mode === 'icy-fixed' ? startIcyTitleReader(fixedIcy(station.stream)!.url, onTitle, fixedIcy(station.stream)!.metaint)
+        : mode === 'somafm' ? pollSomaFM(somafmChannel(station.stream) as string, onTitle)
+          : mode === 'status' ? pollStatusJson(station.stream, onTitle)
+            : null;
   return { abort: () => reader?.abort() };
 };
 
