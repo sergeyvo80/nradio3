@@ -1,12 +1,13 @@
 import React from 'react';
 import Link from 'next/link';
-import { faEarthAmericas, faPlay, faRemove, faSpinner, faStar } from '@fortawesome/free-solid-svg-icons';
+import { faEarthAmericas, faMusic, faPlay, faRemove, faSpinner, faStar } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { memo, useCallback } from 'react';
 
 import StationInterface from '@/types/StationInterface';
 import PlayerStateEnum from '@/types/PlayerStateEnum';
 import getStationSource from '@/utils/getStationSource';
+import { icyTitlesSupported } from '@/api/icyTitles';
 
 import LiveEq from '../../LiveEq/LiveEq';
 
@@ -19,6 +20,7 @@ export interface StationItemLabels {
   unlike: string;
   deleteStation: string;
   newBadge: string;
+  trackTitles: string;
   play: string;
   pause: string;
 }
@@ -114,6 +116,12 @@ const StationSelectorItem = memo(({
             )}
             {/* бейдж «Новая» — после названия и эквалайзера */}
             {isNew && <span className={styles.newBadge}>{labels.newBadge}</span>}
+            {/* нота «станция передаёт названия треков» — последней в строке */}
+            {icyTitlesSupported(station) && (
+              <span className={styles.trackBadge} title={labels.trackTitles}>
+                <FontAwesomeIcon icon={faMusic} aria-hidden="true" />
+              </span>
+            )}
           </div>
           {/* строка меты: бейдж «New» (моложе недели) + жанр (tags[0]) +
               радио-источник через точку (как теги), без скобок; у станций

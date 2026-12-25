@@ -303,6 +303,7 @@ const StationSelectorList = ({
     unlike: t('unlike'),
     deleteStation: t('deleteStation'),
     newBadge: t('newBadge'),
+    trackTitles: t('trackTitles'),
     play: t('play'),
     pause: t('pause'),
   }), [t]);
